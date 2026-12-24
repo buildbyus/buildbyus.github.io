@@ -1,0 +1,19 @@
+name: Pedir acesso
+description: Quero mostrar os meus projetos no Build By Us
+title: "Pedido de acesso"
+labels: [acesso]
+body:
+  - type: textarea
+    id: projeto
+    attributes:
+      label: O que queres mostrar?
+      description: Duas linhas chegam. Se já estiver online, deixa o link.
+    validations:
+      required: true
+  - type: checkboxes
+    id: regras
+    attributes:
+      label: Regras
+      options:
+        - label: Só vou mostrar projetos meus ou em que participei, sem conteúdo ofensivo, ilegal ou enganador.
+          required: true

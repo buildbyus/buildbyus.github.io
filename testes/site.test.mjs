@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, symlink, writeFile, access } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import sharp from 'sharp';
+import { chaveVisitas } from '../gerador/comum.mjs';
+import { gerar, tinta } from '../gerador/gerar.mjs';
+import { lerPessoa, slug } from '../gerador/ler.mjs';
+import { linkSeguro, markdown } from '../gerador/markdown.mjs';
+
+async function criar(ficheiros) {
+    const raiz = await mkdtemp(path.join(os.tmpdir(), 'manta-'));
+    for (const [nome, conteudo] of Object.entries(ficheiros)) {
+        await mkdir(path.dirname(path.join(raiz, nome)), { recursive: true });
+        await writeFile(path.join(raiz, nome), typeof conteudo === 'string' || Buffer.isBuffer(conteudo) ? conteudo : JSON.stringify(conteudo));
+    }
+    return raiz;
+}
+const png = () => sharp({ create: { width: 60, height: 40, channels: 3, background: '#f00' } }).png().toBuffer();
+const existe = f => access(f).then(() => true, () => false);
+
+test('markdown: formatação', () => {
+    assert.equal(markdown('# Olá\n\nUm **dois** *três*'), '<h2>Olá</h2>\n<p>Um <strong>dois</strong> <em>três</em></p>');
+    assert.equal(markdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
+    assert.match(markdown('[site](https://exemplo.pt)'), /<a href="https:\/\/exemplo\.pt\/" rel="[^"]*nofollow[^"]*">site<\/a>/);
+    assert.match(markdown('https://youtu.be/dQw4w9WgXcQ'), /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+    assert.match(markdown('Olá @maria, e mail@exemplo.pt', { mencao: n => `[${n}]` }), /Olá \[maria\], e mail@exemplo\.pt/);
+    assert.match(markdown('Olá @maria.', { mencao: n => `[${n}]` }), /Olá \[maria\]\./);
+});
+
+test('markdown: nada passa como código', () => {
+    for (const mau of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '[x](javascript:alert(1))', '[x](data:text/html,<script>1</script>)', '![x" onerror="alert(1)](a.png)', '`<script>`', '[<img src=x onerror=1>](https://a.pt/"onmouseover="1)', '```\n</code><script>1</script>\n```', '@a"><script>', '\u00000\u0000 \u000099\u0000', 'https://a.pt/"><script>1</script>']) {
+        const html = markdown(mau, { imagem: () => ({ src: '/1.webp', largura: 1, altura: 1 }) });
+        assert.doesNotMatch(html, /<script|<[^>]*\son\w+\s*=(?![^<]*&quot;)|href="(?!https?:)|\u0000/i, `${mau} -> ${html}`);
+        for (const [etiqueta] of html.matchAll(/<[^>]+>/g)) assert.doesNotMatch(etiqueta.replace(/"[^"]*"/g, '""'), /\son\w+/i, etiqueta);
+    }
+});
+
+test('markdown: textos estranhos não o prendem', () => {
+    for (const t of ['- ', '1. ', '*'.repeat(5000), '['.repeat(5000), '`'.repeat(5000), '@'.repeat(5000), '>\n>\n', '```', '#', '-\t']) {
+        const inicio = Date.now();
+        markdown(t);
+        assert.ok(Date.now() - inicio < 1000, t.slice(0, 10));
+    }
+});
+
+test('links, nomes e cores', () => {
+    assert.equal(linkSeguro('javascript:alert(1)'), null);
+    assert.equal(linkSeguro('exemplo.pt'), null);
+    assert.equal(slug('O Meu Jogo: Ação!'), 'o-meu-jogo-acao');
+    assert.equal(tinta('#ffffff'), '#000000');
+    assert.equal(tinta('#1e3550'), '#ffffff');
+    assert.ok(chaveVisitas(`${'a'.repeat(39)}/${'b'.repeat(40)}`).split('/')[1].length <= 64);
+});
+
+test('erros de escrita dão avisos claros e não estragam o resto', async () => {
+    const pasta = await criar({
+        'bom/projeto.json': { nome: 'Bom' },
+        'virgula/projeto.json': '{\n  "nome": "X",\n  "tags": ["a"],\n}',
+        'semnome/projeto.json': { descricao: 'x' },
+        'escondido/projeto.json': { nome: 'E', publicar: false },
+        'estranho/projeto.json': { nome: 'S', tags: 'a', links: [{ texto: 'x', url: 'javascript:1' }], pessoas: [{}, 'maria', { nome: 'Zé' }], cor: 'azul', padrao: 'veludo', capa: 'nao-ha.png', repositorio: 'https://github.com/a/b' },
+        'documentos/ler.txt': 'x'
+    });
+    const { projetos, avisos } = await lerPessoa(pasta, 'dono');
+    assert.deepEqual(projetos.map(p => p.nome), ['Bom', 'S']);
+    assert.match(avisos.find(a => a.onde === 'virgula').mensagem, /linha 4/);
+    assert.deepEqual(projetos[1].pessoas.map(p => p.github || p.nome), ['dono', 'maria', 'Zé']);
+    assert.equal(avisos.filter(a => a.onde === 'estranho').length, 6);
+});
+
+test('não se consegue ler ficheiros de fora da pasta', async () => {
+    const pasta = await criar({ 'segredo.png': await png(), 'p/projeto.json': { nome: 'P', capa: '../segredo.png' }, 'p/pagina.md': '![a](/etc/passwd) ![b](atalho.png) ![c](pasta/segredo.png)' });
+    await symlink(path.join(pasta, 'segredo.png'), path.join(pasta, 'p/atalho.png'));
+    await symlink(pasta, path.join(pasta, 'p/pasta'));
+    const { projetos } = await lerPessoa(pasta, 'dono');
+    assert.equal(projetos[0].capa, null);
+    assert.equal(projetos[0].imagens.size, 0);
+});
+
+test('site completo: menções, bloqueios e quem não quer aparecer', async () => {
+    const mau = '"><script>alert(1)</script>';
+    const raiz = await criar({
+        'repos/Ana/perfil.json': { nome: 'Ana Silva' },
+        'repos/Ana/jogo/projeto.json': { nome: `Jogo ${mau}`, descricao: mau, capa: 'c.png', tags: ['jogo', mau], pessoas: [{ github: 'rui', papel: mau }, { github: 'eva' }, { nome: 'Zé' }] },
+        'repos/Ana/jogo/pagina.md': 'Com @Rui e @eva ![x](falsa.png)',
+        'repos/Ana/jogo/c.png': await png(),
+        'repos/Ana/jogo/falsa.png': '<svg onload="alert(1)">',
+        'repos/Ana/mau/projeto.json': { nome: 'Bloqueado' },
+        'repos/intruso/x/projeto.json': { nome: 'Intruso' },
+        'aprovados.json': { pessoas: ['ana', 'falta'], projetos_bloqueados: ['Ana/mau'], nao_mencionar: ['@Eva'] },
+        'estado.json': { repos: {}, projetos: { 'ana/jogo': { desde: '2026-01-01', visitas: 1234, downloads: 5 } } }
+    });
+    const f = n => path.join(raiz, n);
+    const { projetos, avisos } = await gerar({ repos: f('repos'), saida: f('fora'), aprovados: f('aprovados.json'), estado: f('estado.json') });
+    assert.equal(projetos.length, 1);
+    assert.equal(avisos.length, 2);
+    const inicio = await readFile(f('fora/index.html'), 'utf8');
+    const jogo = await readFile(f('fora/p/ana/jogo/index.html'), 'utf8');
+    for (const html of [inicio, jogo]) {
+        assert.doesNotMatch(html, /<script>|eva/i);
+        assert.doesNotMatch(html, /Bloqueado|Intruso/);
+    }
+    assert.match(jogo, /href="\/pessoas\/rui\/">@rui/);
+    assert.match(jogo, /alguém/);
+    assert.match(jogo, /5 downloads/);
+    assert.ok(await existe(f('fora/pessoas/rui/index.html')));
+    assert.ok(!await existe(f('fora/pessoas/eva/index.html')));
+    assert.ok(await existe(f('fora/p/ana/jogo/quadrado.webp')));
+});

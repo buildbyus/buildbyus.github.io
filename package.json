@@ -1,0 +1,17 @@
+{
+  "name": "buildbyus",
+  "private": true,
+  "type": "module",
+  "description": "Gerador do site Build By Us",
+  "scripts": {
+    "buscar": "node gerador/buscar.mjs",
+    "gerar": "node gerador/gerar.mjs",
+    "test": "node --test \"testes/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}

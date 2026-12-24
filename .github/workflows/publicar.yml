@@ -1,0 +1,61 @@
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "4-59/10 * * * *" # vê se algum repo mudou
+    - cron: "17 5 * * *" # uma vez por dia, atualiza visitas e downloads
+  workflow_dispatch:
+
+permissions:
+  contents: write # guarda o dados/estado.json
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: buscar
+        run: node gerador/buscar.mjs ${{ github.event.schedule != '4-59/10 * * * *' && '--tudo' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.buscar.outputs.mudou == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run gerar
+      - if: steps.buscar.outputs.mudou == 'true'
+        uses: actions/configure-pages@v6
+      - if: steps.buscar.outputs.mudou == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: publico
+      - if: steps.buscar.outputs.mudou == 'true'
+        id: pages
+        uses: actions/deploy-pages@v5
+      - name: Guardar o estado
+        if: steps.buscar.outputs.mudou == 'true'
+        run: |
+          git add dados/estado.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Atualiza o estado do site"
+          git pull --rebase origin main
+          git push origin HEAD:main
