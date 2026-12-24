@@ -5,6 +5,6 @@ const [pasta = '.', dono = 'alguem'] = process.argv.slice(2);
 const { projetos, avisos } = await lerPessoa(pasta, dono);
 const naActions = Boolean(process.env.GITHUB_ACTIONS);
 const limpo = t => t.replace(/[\r\n%]/g, ' ');
-for (const { onde, mensagem } of avisos) console.log(naActions ? `::error title=${limpo(onde).replace(/[:,]/g, ' ')}::${limpo(mensagem)}` : `✗ ${onde}: ${mensagem}`);
-console.log(projetos.length ? `Projetos prontos: ${projetos.map(p => p.nome).join(', ')}` : 'Ainda não há projetos para publicar. Se já fizeste um, confirma se tem "publicar": true.');
+for (const { onde, mensagem: { en, pt } } of avisos) console.log(naActions ? `::error title=${limpo(onde).replace(/[:,]/g, ' ')}::${limpo(`${en} / ${pt}`)}` : `✗ ${onde}: ${en} / ${pt}`);
+console.log(projetos.length ? `Ready / Prontos: ${projetos.map(p => p.nome).join(', ')}` : 'No projects to publish yet. If you made one, check that it has "publish": true. / Ainda não há projetos para publicar. Se já fizeste um, confirma se tem "publish": true.');
 process.exitCode = avisos.length ? 1 : 0;

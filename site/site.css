@@ -13,6 +13,11 @@ button, input, select { font: inherit; color: inherit; }
 h1, h2, h3, h4 { line-height: 1.1; font-weight: 750; text-wrap: balance; }
 h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.02em; }
 [hidden] { display: none !important; }
+.a-escolher body { visibility: hidden; }
+.traducao { margin-bottom: 1rem; color: var(--apagado); }
+.traducao a, .traducao button { color: var(--texto); }
+.lingua { display: flex; align-items: center; gap: .5rem; }
+.lingua select { min-height: 2.5rem; padding: .3rem .5rem; border: 2px solid var(--risco); border-radius: 0; background: var(--papel); color: var(--texto); font-size: 1rem; }
 .saltar { position: absolute; left: -999px; }
 .saltar:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--papel); padding: .5rem 1rem; }
 .topo, main, .rodape { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
@@ -111,10 +116,10 @@ main { flex: 1; padding-block: .75rem 4rem; }
 .frente .capa { width: 100%; max-height: 440px; object-fit: contain; }
 .colunas { display: grid; gap: 2.5rem; padding-top: 2.25rem; }
 .texto { min-width: 0; max-width: 70ch; }
-.texto > * + * { margin-top: 1.1rem; }
-.texto h2 { margin-top: 2.2rem; font-size: 1.65rem; }
-.texto h3 { margin-top: 1.7rem; font-size: 1.25rem; }
-.texto > :first-child { margin-top: 0; }
+.texto > * + *, .texto > [lang] > * + *, .texto > [data-versoes] > * > * + * { margin-top: 1.1rem; }
+.texto h2, .texto > div h2 { margin-top: 2.2rem; font-size: 1.65rem; }
+.texto h3, .texto > div h3 { margin-top: 1.7rem; font-size: 1.25rem; }
+.texto > :first-child, .texto > div > :first-child, .texto > div > div > :first-child { margin-top: 0; }
 .texto ul:not([class]) { padding-left: 1.3rem; list-style: disc; }
 .texto ol:not([class]) { padding-left: 1.5rem; list-style: decimal; }
 .texto li + li { margin-top: .3rem; }
@@ -133,8 +138,8 @@ aside h2 { margin-bottom: .7rem; font-size: 1.15rem; }
 .equipa li > * { display: flex; align-items: center; gap: .75rem; text-decoration: none; }
 .equipa a:hover strong { text-decoration: underline; }
 .equipa img, .equipa .cara { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 1.15rem; }
-.equipa strong, .equipa span span { display: block; line-height: 1.3; }
-.equipa span span { color: var(--apagado); font-size: .95rem; }
+.equipa strong, .equipa strong + span { display: block; line-height: 1.3; }
+.equipa strong + span { color: var(--apagado); font-size: .95rem; }
 .numeros .contas span { display: block; font-weight: 600; }
 aside .etiquetas, .perfil .etiquetas { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .acoes { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }

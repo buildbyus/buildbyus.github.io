@@ -1,21 +1,21 @@
-name: Denunciar um projeto
-description: Conteúdo impróprio, enganador ou copiado
-title: "Denúncia"
+name: Report a project / Denunciar um projeto
+description: Inappropriate, misleading or copied content / Conteúdo impróprio, enganador ou copiado
+title: "Report"
 labels: [denuncia]
 body:
   - type: markdown
     attributes:
-      value: Esta mensagem fica pública. Não escrevas dados pessoais.
+      value: This message is public. Do not include personal data. / Esta mensagem fica pública. Não escrevas dados pessoais.
   - type: input
     id: projeto
     attributes:
-      label: Projeto
-      description: O endereço da página ou o nome do projeto.
+      label: Project / Projeto
+      description: The page address or the project name. / O endereço da página ou o nome do projeto.
     validations:
       required: true
   - type: textarea
     id: motivo
     attributes:
-      label: O que se passa?
+      label: What is wrong? / O que se passa?
     validations:
       required: true

@@ -1,3 +1,4 @@
+const { traduzir } = window.idioma;
 const CONTADOR = 'https://abacus.jasoncameron.dev';
 const noSite = location.hostname === 'buildbyus.github.io';
 const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -33,11 +34,12 @@ if (zona) {
     document.getElementById('dica').hidden = lista.length > 0;
     if (lista.length) {
         try {
-            const pagina = new DOMParser().parseFromString(await (await fetch('/projetos/')).text(), 'text/html');
+            const pagina = new DOMParser().parseFromString(await (await fetch('/projects/')).text(), 'text/html');
             const quadrados = lista.map(id => pagina.querySelector(`[data-favorito="${CSS.escape(id)}"]`)?.closest('.projeto')).filter(Boolean);
             if (quadrados.length) {
-                zona.querySelector('h2').textContent = 'Os teus favoritos';
+                zona.querySelector('h2').textContent = traduzir('favoritos');
                 zona.querySelector('.manta').replaceChildren(...quadrados);
+                window.idioma.aplicar(zona.querySelector('.manta'));
             }
         } catch { /* ficam os mais visitados */ }
     }
@@ -74,7 +76,7 @@ if (manta) {
         for (const p of projetos) manta.insertBefore(p, aSeguir);
         manta.classList.toggle('a-filtrar', aFiltrar);
         for (const b of botoes) b.setAttribute('aria-pressed', b.dataset.tag === tag);
-        document.getElementById('resultado').textContent = !aFiltrar ? '' : quantos ? `${quantos} ${quantos === 1 ? 'projeto' : 'projetos'}${tag ? ` com #${tag}` : ''}` : 'Nenhum projeto encontrado. Experimenta outra palavra ou tira a hashtag.';
+        document.getElementById('resultado').textContent = !aFiltrar ? '' : quantos ? traduzir(tag ? 'n_projetos_tag' : 'n_projetos', { n: quantos, tag }) : traduzir('nenhum');
         for (const [nome, valor] of [['q', form.q.value.trim()], ['tag', tag], ['ordem', form.ordem.value === 'recentes' ? '' : form.ordem.value]]) valor ? endereco.searchParams.set(nome, valor) : endereco.searchParams.delete(nome);
         history.replaceState(null, '', endereco);
     };
@@ -87,7 +89,7 @@ if (manta) {
 // ---------- visitas ----------
 const escrever = (chave, valor) => {
     for (const alvo of document.querySelectorAll(`[data-visitas="${CSS.escape(chave)}"]`)) {
-        alvo.textContent = `${valor.toLocaleString('pt-PT')} ${valor === 1 ? 'visita' : 'visitas'}`;
+        alvo.textContent = traduzir('visitas', { n: valor });
         const quadrado = alvo.closest('.projeto');
         if (quadrado) quadrado.dataset.visitasTotal = valor;
     }
@@ -127,7 +129,77 @@ if (partilhar && (navigator.share || navigator.clipboard)) {
         const url = location.origin + location.pathname;
         try {
             if (navigator.share) await navigator.share({ title: document.querySelector('h1').textContent, url });
-            else { await navigator.clipboard.writeText(url); partilhar.textContent = 'Link copiado'; }
+            else { await navigator.clipboard.writeText(url); partilhar.textContent = traduzir('copiado'); }
         } catch { /* a pessoa desistiu */ }
     });
 }
+
+// ---------- língua ----------
+const escolha = document.getElementById('lingua');
+escolha.value = window.idioma.escolhida;
+escolha.addEventListener('change', () => {
+    try { escolha.value ? localStorage.setItem('lingua', escolha.value) : localStorage.removeItem('lingua'); } catch { return; }
+    location.reload();
+});
+
+// O que estiver noutra língua pode ser traduzido pelo próprio browser (Chrome e Edge) ou pelo Google Tradutor.
+// Quem carregar uma vez em "Traduzir" passa a ter as páginas seguintes traduzidas sem carregar em nada.
+const { alvo, raiz } = window.idioma;
+const porTraduzir = () => {
+    const nos = new Map(); // língua de origem -> pedaços de texto
+    const passeio = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, no => {
+        const pai = no.parentElement;
+        return !no.data.trim() || !/\p{L}/u.test(no.data) || pai.closest('script, style, code, pre, svg, [translate=no], [hidden], .traducao, [aria-hidden=true], .caras') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    });
+    while (passeio.nextNode()) {
+        const lingua = raiz(passeio.currentNode.parentElement.closest('[lang]').lang);
+        if (lingua !== alvo) nos.set(lingua, [...(nos.get(lingua) || []), passeio.currentNode]);
+    }
+    return nos;
+};
+const lembrar = valor => { try { localStorage.setItem('traduzir', valor); } catch { /* pergunta outra vez */ } };
+const querSempre = () => { try { return localStorage.getItem('traduzir') === 'sim'; } catch { return false; } };
+
+async function traduzirPagina(nos) {
+    const tradutores = [];
+    for (const lingua of nos.keys()) tradutores.push([lingua, await self.Translator.create({ sourceLanguage: lingua, targetLanguage: alvo })]);
+    for (const [lingua, tradutor] of tradutores) {
+        for (const no of nos.get(lingua)) {
+            const [, antes, meio, depois] = /^(\s*)([^]*?)(\s*)$/.exec(no.data);
+            no.data = antes + await tradutor.translate(meio) + depois;
+        }
+        tradutor.destroy?.();
+    }
+}
+async function oferecerTraducao() {
+    const nos = porTraduzir();
+    if (!nos.size || location.hostname.endsWith('.translate.goog')) return;
+    const barra = document.createElement('p');
+    barra.className = 'traducao';
+    barra.setAttribute('role', 'status');
+    const botao = (chave, fazer) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ligacao', textContent: traduzir(chave) });
+        b.addEventListener('click', fazer);
+        return b;
+    };
+    const pelaGoogle = () => {
+        const a = Object.assign(document.createElement('a'), { textContent: traduzir('traduzir'), rel: 'noopener' });
+        a.href = `https://translate.google.com/translate?sl=auto&tl=${encodeURIComponent(alvo)}&u=${encodeURIComponent(location.href)}`;
+        barra.replaceChildren(a);
+    };
+    const comecar = async () => {
+        barra.textContent = traduzir('a_traduzir');
+        try {
+            await Promise.race([traduzirPagina(porTraduzir()), new Promise((_, falha) => setTimeout(falha, 90_000))]);
+            lembrar('sim');
+            barra.replaceChildren(`${traduzir('traduzido')} `, botao('original', () => { lembrar('nao'); location.reload(); }));
+        } catch { pelaGoogle(); }
+    };
+    document.querySelector('main').prepend(barra);
+    pelaGoogle(); // enquanto não se sabe se o browser traduz: há browsers em que a pergunta fica sem resposta
+    const estados = 'Translator' in self ? await Promise.all([...nos.keys()].map(l => self.Translator.availability({ sourceLanguage: l, targetLanguage: alvo }).catch(() => 'unavailable'))) : ['unavailable'];
+    if (estados.includes('unavailable')) return;
+    if (querSempre() && estados.every(x => x === 'available')) comecar();
+    else barra.replaceChildren(botao('traduzir', comecar));
+}
+oferecerTraducao();

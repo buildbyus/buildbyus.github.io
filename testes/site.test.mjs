@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { chaveVisitas } from '../gerador/comum.mjs';
 import { gerar, tinta } from '../gerador/gerar.mjs';
 import { lerPessoa, slug } from '../gerador/ler.mjs';
+import { formatar, LINGUAS, TEXTOS } from '../gerador/linguas.mjs';
 import { linkSeguro, markdown } from '../gerador/markdown.mjs';
 
 async function criar(ficheiros) {
@@ -65,7 +66,8 @@ test('erros de escrita dão avisos claros e não estragam o resto', async () => 
     });
     const { projetos, avisos } = await lerPessoa(pasta, 'dono');
     assert.deepEqual(projetos.map(p => p.nome), ['Bom', 'S']);
-    assert.match(avisos.find(a => a.onde === 'virgula').mensagem, /linha 4/);
+    assert.match(avisos.find(a => a.onde === 'virgula').mensagem.pt, /linha 4/);
+    assert.match(avisos.find(a => a.onde === 'virgula').mensagem.en, /line 4/);
     assert.deepEqual(projetos[1].pessoas.map(p => p.github || p.nome), ['dono', 'maria', 'Zé']);
     assert.equal(avisos.filter(a => a.onde === 'estranho').length, 6);
 });
@@ -98,16 +100,43 @@ test('site completo: menções, bloqueios e quem não quer aparecer', async () =
     assert.equal(avisos.length, 2);
     const inicio = await readFile(f('fora/index.html'), 'utf8');
     const jogo = await readFile(f('fora/p/ana/jogo/index.html'), 'utf8');
-    const todos = await readFile(f('fora/projetos/index.html'), 'utf8');
+    const todos = await readFile(f('fora/projects/index.html'), 'utf8');
     assert.match(todos, /data-favorito="ana\/jogo"/);
     for (const html of [inicio, todos, jogo]) {
         assert.doesNotMatch(html, /<script>|eva/i);
         assert.doesNotMatch(html, /Bloqueado|Intruso/);
     }
-    assert.match(jogo, /href="\/pessoas\/rui\/">@rui/);
-    assert.match(jogo, /alguém/);
+    assert.match(jogo, /href="\/people\/rui\/" translate="no">@rui/);
+    assert.match(jogo, /data-t="alguem">someone/);
     assert.match(jogo, /5 downloads/);
-    assert.ok(await existe(f('fora/pessoas/rui/index.html')));
-    assert.ok(!await existe(f('fora/pessoas/eva/index.html')));
+    assert.ok(await existe(f('fora/people/rui/index.html')));
+    assert.ok(!await existe(f('fora/people/eva/index.html')));
     assert.ok(await existe(f('fora/p/ana/jogo/quadrado.webp')));
+});
+
+test('todas as línguas têm todos os textos, com as mesmas variáveis', () => {
+    const variaveis = t => [...new Set(t.match(/\{\w+\}/g) || [])].sort().join();
+    for (const lingua of Object.keys(LINGUAS)) for (const [chave, texto] of Object.entries(TEXTOS[lingua])) {
+        assert.ok(texto, `${lingua} ${chave}`);
+        assert.equal(variaveis(texto), variaveis(TEXTOS.en[chave]), `${lingua} ${chave}`);
+        assert.equal(texto.includes('|'), TEXTOS.en[chave].includes('|'), `${lingua} ${chave}`);
+    }
+    assert.equal(formatar(TEXTOS.en.visitas, 'en', { n: 1 }), '1 visit');
+    assert.equal(formatar(TEXTOS.pt.visitas, 'pt', { n: 2 }), '2 visitas');
+});
+
+test('ficheiros em inglês e textos em várias línguas', async () => {
+    const pasta = await criar({
+        'profile.json': { name: 'Ana', about: { en: 'Hi', pt: 'Olá' } },
+        'game/project.json': { publish: true, name: 'Game', description: { en: 'Fun', pt: 'Giro', '"><script>': 'x' }, pattern: 'dots', font: 'mono', color: '#112233', links: [{ text: 'Play', url: 'https://a.pt' }], people: [{ name: 'Zé', role: { en: 'Art', fr: 'Dessin' } }] },
+        'game/page.md': 'Hello', 'game/page.pt.md': 'Olá', 'game/page.x.md': 'não', 'game/notes.md': 'não'
+    });
+    const { perfil, projetos: [p], avisos } = await lerPessoa(pasta, 'ana');
+    assert.deepEqual(avisos, []);
+    assert.deepEqual(perfil.sobre, { en: 'Hi', pt: 'Olá' });
+    assert.deepEqual([p.lingua, p.padrao, p.letra, p.cor], ['en', 'bolinhas', 'maquina', '#112233']);
+    assert.deepEqual(p.descricao, { en: 'Fun', pt: 'Giro' });
+    assert.deepEqual(p.paginas, { en: 'Hello', pt: 'Olá' });
+    assert.deepEqual(p.links[0].texto, { en: 'Play' });
+    assert.deepEqual(p.pessoas[1].papel, { en: 'Art', fr: 'Dessin' });
 });

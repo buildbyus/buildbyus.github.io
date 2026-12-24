@@ -1,8 +1,10 @@
 # Build By Us
 
+*The site where people show the projects they made: https://buildbyus.github.io. Want to take part? [Ask for access](https://buildbyus.github.io/join/). The rest of this page is in Portuguese.*
+
 O site onde cada pessoa mostra os projetos que fez: https://buildbyus.github.io
 
-Cada pessoa tem um repositório nesta organização, com uma pasta por projeto. Este repositório vai buscá-los todos e gera o site. Queres participar? [Pede acesso](https://buildbyus.github.io/participar/).
+Cada pessoa tem um repositório nesta organização, com uma pasta por projeto. Este repositório vai buscá-los todos e gera o site. Queres participar? [Pede acesso](https://buildbyus.github.io/join/).
 
 ## Gerir
 
@@ -33,6 +35,12 @@ Não a convides para a organização: basta o acesso ao repositório dela.
 | Uma pessoa | Tira-a de `pessoas` e, se for preciso, tira-lhe o acesso ao repositório |
 | Uma menção | Põe o nome em `nao_mencionar` |
 
+## Línguas
+
+O site está em inglês, português, espanhol, francês e alemão, e escolhe sozinho pela língua do browser. No fundo da página dá para mudar. Os textos estão todos em [`gerador/linguas.mjs`](gerador/linguas.mjs).
+
+O que as pessoas escrevem aparece na língua em que o escreveram, ou nas versões que tiverem feito. Para o resto há um botão de tradução, que usa o tradutor do próprio browser ou, se não o tiver, o Google Tradutor.
+
 ## Favoritos
 
 Cada visitante guarda os seus com o coração, e aparecem na página inicial. Ficam só no browser dele. Quem ainda não tem vê os quatro projetos mais visitados.
@@ -47,7 +55,7 @@ As visitas são contadas pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um 
 
 ## Segurança
 
-O conteúdo das pessoas nunca corre como código: o texto é escapado, só passam links `http` e `https`, e as imagens são todas refeitas. Os problemas encontrados aparecem em https://buildbyus.github.io/avisos/
+O conteúdo das pessoas nunca corre como código: o texto é escapado, só passam links `http` e `https`, e as imagens são todas refeitas. Os problemas encontrados aparecem em https://buildbyus.github.io/notices/
 
 ## Correr no computador
 

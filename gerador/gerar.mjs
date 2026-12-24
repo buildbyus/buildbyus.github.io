@@ -4,13 +4,26 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
-import { lerPessoa } from './ler.mjs';
+import { lerPessoa, primeiro } from './ler.mjs';
+import { formatar, LINGUAS, TEXTOS } from './linguas.mjs';
 import { escapar as e, markdown } from './markdown.mjs';
 
 const SITE = 'https://buildbyus.github.io';
 const PRINCIPAL = 'https://github.com/buildbyus/buildbyus.github.io';
-const numero = n => n.toLocaleString('pt-PT');
-const plural = (n, um, varios) => `${numero(n)} ${n === 1 ? um : varios}`;
+
+// O HTML sai em inglês, e cada texto leva a sua chave para o lingua.js o trocar pela língua de quem visita.
+const ingles = (chave, vars) => formatar(TEXTOS.en[chave], 'en', vars);
+const comVars = vars => vars ? ` data-vars="${e(JSON.stringify(vars))}"` : '';
+const t = (etiqueta, chave, vars, atributos = '') => `<${etiqueta}${atributos && ` ${atributos}`} data-t="${chave}"${comVars(vars)}>${e(ingles(chave, vars))}</${etiqueta}>`;
+const rotulo = (chave, vars) => `aria-label="${e(ingles(chave, vars))}" data-t-rotulo="${chave}"${comVars(vars)}`;
+/** Texto escrito por uma pessoa, em uma ou mais línguas. Sem JavaScript aparece em inglês, se houver. */
+function versoes(textos, etiqueta = 'span', formato = e) {
+    const pares = Object.entries(textos);
+    const um = ([lingua, texto], escondida) => `<${etiqueta} lang="${lingua}"${escondida ? ' hidden' : ''}>${formato(texto)}</${etiqueta}>`;
+    if (pares.length < 2) return pares.map(p => um(p)).join('');
+    const mostrar = textos.en ? 'en' : pares[0][0];
+    return `<${etiqueta} data-versoes>${pares.map(p => um(p, p[0] !== mostrar)).join('')}</${etiqueta}>`;
+}
 const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const foto = (github, tamanho) => `https://github.com/${encodeURIComponent(github)}.png?size=${tamanho}`;
 
@@ -22,17 +35,19 @@ export function tinta(cor) {
 }
 const estilo = p => `--cor:${p.cor};--tinta:${tinta(p.cor)}${tinta(p.cor) === '#000000' ? ';--ponto:#00000099' : ''}`;
 
-function pagina({ titulo, descricao, caminho, corpo, atual = '', imagem = '/og.jpg', classe = '' }) {
-    const nav = [['/projetos/', 'Projetos', 'projetos'], ['/pessoas/', 'Pessoas', 'pessoas'], ['/participar/', 'Participar', 'participar']];
+/** titulo é uma chave dos textos; nome é um título que não se traduz. */
+function pagina({ titulo, nome, descricao, caminho, corpo, atual = '', imagem = '/og.jpg', classe = '' }) {
+    const nav = [['/projects/', 'projetos'], ['/people/', 'pessoas'], ['/join/', 'participar']];
+    const completo = titulo || nome ? `${nome || ingles(titulo)} | Build By Us` : 'Build By Us';
     return `<!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://github.com https://avatars.githubusercontent.com; font-src 'self'; connect-src 'self' ${CONTADOR}; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'">
-<title>${e(titulo)}</title>
+<title${titulo ? ` data-titulo="${titulo}"` : ''}>${e(completo)}</title>
 <meta name="description" content="${e(descricao)}">
-<meta property="og:title" content="${e(titulo)}">
+<meta property="og:title" content="${e(completo)}">
 <meta property="og:description" content="${e(descricao)}">
 <meta property="og:image" content="${SITE}${imagem}">
 <meta property="og:url" content="${SITE}${caminho}">
@@ -42,31 +57,38 @@ function pagina({ titulo, descricao, caminho, corpo, atual = '', imagem = '/og.j
 <link rel="icon" href="/icone.svg" type="image/svg+xml">
 <link rel="preload" href="/fontes/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
+<script src="/lingua.js"></script>
 <script src="/site.js" type="module"></script>
 </head>
 <body${classe ? ` class="${classe}"` : ''}>
-<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
+${t('a', 'saltar', null, 'class="saltar" href="#conteudo"')}
 <header class="topo">
-<a class="marca" href="/"><img src="/icone.svg" alt="" width="32" height="32"> Build By Us</a>
-<nav aria-label="Principal">${nav.map(([url, nome, id]) => `<a href="${url}"${id === atual ? ' aria-current="page"' : ''}>${nome}</a>`).join('')}</nav>
+<a class="marca" href="/" translate="no"><img src="/icone.svg" alt="" width="32" height="32"> Build By Us</a>
+<nav ${rotulo('principal')}>${nav.map(([url, chave]) => t('a', chave, null, `href="${url}"${chave === atual ? ' aria-current="page"' : ''}`)).join('')}</nav>
 </header>
 <main id="conteudo">
 ${corpo}
 </main>
 <footer class="rodape">
-<p>Cada projeto pertence a quem o fez.</p>
-<p><a href="${PRINCIPAL}">Código do site</a> <a href="${PRINCIPAL}/issues/new?template=denunciar.yml">Denunciar</a> <a href="/avisos/">Avisos</a></p>
+${t('p', 'de_quem_fez')}
+<p>${t('a', 'codigo_site', null, `href="${PRINCIPAL}"`)} ${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.yml"`)} ${t('a', 'avisos', null, 'href="/notices/"')}</p>
+<label class="lingua">${t('span', 'lingua')} <select id="lingua">${t('option', 'automatica', null, 'value=""')}${Object.entries(LINGUAS).map(([codigo, nome]) => `<option value="${codigo}" lang="${codigo}" translate="no">${nome}</option>`).join('')}</select></label>
 </footer>
+<fim-da-pagina></fim-da-pagina>
 </body>
 </html>
 `;
 }
+
+/** Os endereços antigos, em português, continuam a funcionar. */
+const desvio = para => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${para}"><title>Build By Us</title></head><body><a href="${para}">Build By Us</a></body></html>\n`;
 
 export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'aprovados.json', estado = 'dados/estado.json' } = {}) {
     const { pessoas: aprovadas, bloqueados, naoMencionar } = await lerAprovados(aprovados);
     const numeros = JSON.parse(await readFile(estado, 'utf8')).projetos;
     await rm(saida, { recursive: true, force: true });
     await cp('site', saida, { recursive: true });
+    await writeFile(path.join(saida, 'lingua.js'), (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(TEXTOS)));
     const escrever = async (caminho, html) => {
         const ficheiro = path.join(saida, caminho, caminho.endsWith('.html') ? '' : 'index.html');
         await mkdir(path.dirname(ficheiro), { recursive: true });
@@ -84,7 +106,7 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     const pastas = await readdir(repos).catch(() => []);
     for (const aprovada of aprovadas) {
         const pasta = pastas.find(p => p.toLowerCase() === aprovada.toLowerCase());
-        if (!pasta) { avisos.push({ dono: aprovada, onde: 'repo', mensagem: 'Ainda não há um repo público com este nome.' }); continue; }
+        if (!pasta) { avisos.push({ dono: aprovada, onde: 'repo', mensagem: { en: 'There is no public repository with this name yet.', pt: 'Ainda não há um repo público com este nome.' } }); continue; }
         const lida = await lerPessoa(path.join(repos, pasta), pasta);
         avisos.push(...lida.avisos.map(a => ({ dono: pasta, ...a })));
         Object.assign(pessoa(pasta), { github: pasta, perfil: lida.perfil });
@@ -99,11 +121,11 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     }
     for (const p of projetos) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.push({ projeto: p, papel: x.papel });
     const nomeDe = x => x.nome || pessoas.get(x.github?.toLowerCase())?.perfil?.nome || x.github;
-    const paginaDe = github => `/pessoas/${github.toLowerCase()}/`;
+    const paginaDe = github => `/people/${github.toLowerCase()}/`;
     const mencao = nome => {
-        if (naoMencionar.has(nome.toLowerCase())) return 'alguém';
+        if (naoMencionar.has(nome.toLowerCase())) return t('span', 'alguem');
         const conhecida = pessoas.get(nome.toLowerCase());
-        return conhecida ? `<a href="${paginaDe(nome)}">@${e(conhecida.github)}</a>` : `<a href="https://github.com/${e(nome)}" rel="noopener nofollow ugc">@${e(nome)}</a>`;
+        return conhecida ? `<a href="${paginaDe(nome)}" translate="no">@${e(conhecida.github)}</a>` : `<a href="https://github.com/${e(nome)}" rel="noopener nofollow ugc" translate="no">@${e(nome)}</a>`;
     };
 
     // ---------- imagens ----------
@@ -119,12 +141,12 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
                 const { pages = 1, width, pageHeight } = await sharp(ficheiro, { animated: true, limitInputPixels: false }).metadata();
                 // Uma animação enorme fica só com a primeira imagem, para não prender a publicação de toda a gente.
                 const animada = pages > 1 && pages * width * pageHeight <= 700e6;
-                if (pages > 1 && !animada) avisos.push({ dono: p.dono, onde: p.slug, mensagem: `A animação "${nome}" é demasiado longa ou grande, por isso aparece parada. Um vídeo no YouTube resulta melhor.` });
+                if (pages > 1 && !animada) avisos.push({ dono: p.dono, onde: p.slug, mensagem: { en: `The animation "${nome}" is too long or too big, so it appears still. A YouTube video works better.`, pt: `A animação "${nome}" é demasiado longa ou grande, por isso aparece parada. Um vídeo no YouTube resulta melhor.` } });
                 const imagem = sharp(ficheiro, { animated: animada, limitInputPixels: animada ? 700e6 : 120e6 });
                 const info = await (animada ? imagem.resize({ width: 900, withoutEnlargement: true }).webp({ quality: 60, effort: 2 }) : imagem.rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 })).toFile(path.join(destino, base));
                 p.prontas.set(nome, { src: p.url + base, largura: info.width, altura: info.pageHeight || info.height });
             } catch {
-                avisos.push({ dono: p.dono, onde: p.slug, mensagem: `A imagem "${nome}" está estragada ou não é mesmo uma imagem.` });
+                avisos.push({ dono: p.dono, onde: p.slug, mensagem: { en: `Image "${nome}" is broken or is not really an image.`, pt: `A imagem "${nome}" está estragada ou não é mesmo uma imagem.` } });
             }
         }
         if (p.capa && p.prontas.has(p.capa)) {
@@ -138,32 +160,32 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     const caras = lista => {
         const mostrar = lista.slice(0, 3);
         const resto = lista.length - mostrar.length;
-        return `<span class="caras">${mostrar.map(x => x.github ? `<img src="${foto(x.github, 48)}" alt="${e(nomeDe(x))}" width="24" height="24" loading="lazy">` : `<span class="cara" role="img" aria-label="${e(x.nome)}">${e([...x.nome][0].toUpperCase())}</span>`).join('')}${resto > 0 ? `<span class="mais" aria-label="e mais ${resto}">+${resto}</span>` : ''}</span>`;
+        return `<span class="caras">${mostrar.map(x => x.github ? `<img src="${foto(x.github, 48)}" alt="${e(nomeDe(x))}" width="24" height="24" loading="lazy">` : `<span class="cara" role="img" aria-label="${e(x.nome)}">${e([...x.nome][0].toUpperCase())}</span>`).join('')}${resto > 0 ? `<span class="mais" role="img" ${rotulo('e_mais', { n: resto })}>+${resto}</span>` : ''}</span>`;
     };
-    const contas = p => `<span class="contas"><span data-visitas="${e(chaveVisitas(p.id))}">${plural(p.visitas, 'visita', 'visitas')}</span>${p.downloads === null ? '' : ` <span>${plural(p.downloads, 'download', 'downloads')}</span>`}</span>`;
-    const coracao = (p, rotulo = '') => `<button type="button" class="${rotulo ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" aria-label="Guardar ${e(p.nome)} nos favoritos" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${rotulo}</button>`;
-    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, p.descricao, ...p.tags.map(t => `#${t}`), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
+    const contas = p => `<span class="contas">${t('span', 'visitas', { n: p.visitas }, `data-visitas="${e(chaveVisitas(p.id))}"`)}${p.downloads === null ? '' : ` ${t('span', 'downloads', { n: p.downloads })}`}</span>`;
+    const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
+    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.tags.map(t => `#${t}`), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
 ${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" height="480" loading="lazy">` : `<span class="capa inicial padrao-${p.padrao}" aria-hidden="true">${e([...p.nome][0].toUpperCase())}</span>`}
-<span class="legenda"><strong>${e(p.nome)}</strong>${contas(p)}${caras(p.pessoas)}</span>
+<span class="legenda"><strong translate="no">${e(p.nome)}</strong>${contas(p)}${caras(p.pessoas)}</span>
 </a>${coracao(p)}</li>`;
     const TECIDOS = [['riscas', '#f2b134'], ['bolinhas', '#b23a48'], ['xadrez', '#2e6f57'], ['liso', '#8fb3d1'], ['riscas', '#6a4c93'], ['xadrez', '#2f5d8a']];
     const enchimento = (quantos, inicio = 0) => Array.from({ length: quantos }, (_, i) => TECIDOS[(i + inicio) % TECIDOS.length]).map(([padrao, cor]) => `<li class="retalho tecido padrao-${padrao}" style="--cor:${cor}" aria-hidden="true"></li>`).join('');
-    const convite = '<li class="retalho vazio"><a href="/participar/"><strong>O teu projeto cabe aqui</strong><span>Juntar o meu</span></a></li>';
+    const convite = `<li class="retalho vazio"><a href="/join/">${t('strong', 'convite')}${t('span', 'juntar')}</a></li>`;
 
     // ---------- início ----------
     // Mostra os favoritos de quem visita (guardados no browser dela) ou, se não tiver, os mais visitados.
     const populares = [...projetos].sort((a, b) => b.visitas - a.visitas || b.desde.localeCompare(a.desde) || a.nome.localeCompare(b.nome, 'pt')).slice(0, 4);
     await escrever('/', pagina({
-        titulo: 'Build By Us', caminho: '/', descricao: 'Jogos, sites, ferramentas e outros projetos, mostrados por quem os fez.',
+        caminho: '/', descricao: 'Games, sites, tools and other projects, shown by the people who made them.',
         corpo: `<div class="abertura">
-<section class="retalho entrada"><h1>Projetos feitos por nós</h1>
-<p>Jogos, sites, ferramentas e o que mais nos apetecer fazer.</p>
-<p class="botoes"><a class="botao" href="/projetos/">Ver todos os projetos</a> <a href="/participar/">Juntar o meu</a></p></section>
+<section class="retalho entrada">${t('h1', 'inicio_titulo')}
+${t('p', 'inicio_texto')}
+<p class="botoes">${t('a', 'ver_todos', null, 'class="botao" href="/projects/"')} ${t('a', 'juntar', null, 'href="/join/"')}</p></section>
 <div class="tecidos" aria-hidden="true">${[['bolinhas', '#b23a48'], ['riscas', '#f2b134'], ['xadrez', '#2e6f57'], ['riscas', '#6a4c93']].map(([padrao, cor]) => `<span class="retalho padrao-${padrao}" style="--cor:${cor}"></span>`).join('')}</div>
 </div>
-<section id="favoritos"><h2>Mais visitados</h2>
-<p class="apagado" id="dica" hidden>Carrega no coração de um projeto para o guardares aqui.</p>
+<section id="favoritos">${t('h2', 'mais_visitados')}
+${t('p', 'dica', null, 'class="apagado" id="dica" hidden')}
 <ul class="manta">${populares.map(quadrado).join('') || convite}</ul></section>`
     }));
 
@@ -172,14 +194,14 @@ ${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" hei
     const contagem = new Map();
     for (const p of projetos) for (const t of p.tags) contagem.set(t, (contagem.get(t) || 0) + 1);
     const tags = [...contagem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 24);
-    await escrever('/projetos/', pagina({
-        titulo: 'Todos os projetos | Build By Us', atual: 'projetos', caminho: '/projetos/', descricao: 'Procura entre todos os projetos do Build By Us.',
-        corpo: `<h1>Todos os projetos</h1>
+    await escrever('/projects/', pagina({
+        titulo: 'todos_titulo', atual: 'projetos', caminho: '/projects/', descricao: 'Search every project on Build By Us.',
+        corpo: `${t('h1', 'todos_titulo')}
 <form class="procurar" role="search" id="procurar">
-<label class="campo"><span>Procurar</span><input type="search" name="q" placeholder="Nome, pessoa ou #hashtag" autocomplete="off"></label>
-<label class="campo ordem"><span>Ordenar</span><select name="ordem"><option value="recentes">Mais recentes</option><option value="visitas">Mais visitados</option><option value="nome">De A a Z</option></select></label>
+<label class="campo">${t('span', 'procurar')}<input type="search" name="q" placeholder="${e(ingles('procurar_exemplo'))}" data-t-placeholder="procurar_exemplo" autocomplete="off"></label>
+<label class="campo ordem">${t('span', 'ordenar')}<select name="ordem">${t('option', 'recentes', null, 'value="recentes"')}${t('option', 'mais_visitados', null, 'value="visitas"')}${t('option', 'alfabetica', null, 'value="nome"')}</select></label>
 </form>
-${tags.length ? `<div class="filtros" id="filtros" role="group" aria-label="Hashtags">${tags.map(([t, n]) => `<button type="button" data-tag="${e(t)}" aria-pressed="false">#${e(t)} <span>${n}</span></button>`).join('')}</div>` : ''}
+${tags.length ? `<div class="filtros" id="filtros" role="group" aria-label="Hashtags">${tags.map(([tag, n]) => `<button type="button" data-tag="${e(tag)}" aria-pressed="false" translate="no">#${e(tag)} <span>${n}</span></button>`).join('')}</div>` : ''}
 <p class="resultado" id="resultado" role="status"></p>
 <ul class="manta" id="manta">
 ${recentes.map(quadrado).join('\n')}
@@ -190,29 +212,29 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
     // ---------- mini páginas ----------
     for (const p of projetos) {
         const cartao = x => {
-            const dentro = `${x.github ? `<img src="${foto(x.github, 96)}" alt="" width="44" height="44" loading="lazy">` : `<span class="cara" aria-hidden="true">${e([...x.nome][0].toUpperCase())}</span>`}<span><strong>${e(nomeDe(x))}</strong>${x.papel ? `<span>${e(x.papel)}</span>` : ''}</span>`;
+            const dentro = `${x.github ? `<img src="${foto(x.github, 96)}" alt="" width="44" height="44" loading="lazy">` : `<span class="cara" aria-hidden="true">${e([...x.nome][0].toUpperCase())}</span>`}<span><strong translate="no">${e(nomeDe(x))}</strong>${versoes(x.papel)}</span>`;
             return `<li>${x.github ? `<a href="${paginaDe(x.github)}">${dentro}</a>` : x.link ? `<a href="${e(x.link)}" rel="noopener nofollow ugc">${dentro}</a>` : `<span>${dentro}</span>`}</li>`;
         };
-        const texto = markdown(p.pagina, { imagem: c => p.prontas.get(c) || null, mencao });
+        const texto = versoes(p.paginas, 'div', md => markdown(md, { imagem: c => p.prontas.get(c) || null, mencao }));
         await escrever(p.url, pagina({
-            titulo: `${p.nome} | Build By Us`, atual: 'projetos', caminho: p.url, descricao: p.descricao || `Um projeto de ${nomeDe({ github: p.dono })}.`,
+            nome: p.nome, atual: 'projetos', caminho: p.url, descricao: primeiro(p.descricao) || `A project by ${nomeDe({ github: p.dono })}.`,
             imagem: p.capa ? `${p.url}partilha.jpg` : undefined, classe: `pagina-projeto letra-${p.letra}`,
             corpo: `<article style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.id))}">
 <header class="retalho frente padrao-${p.padrao}${p.capa ? '' : ' sem-capa'}">
-<div class="apresentacao"><h1>${e(p.nome)}</h1>
-${p.descricao ? `<p>${e(p.descricao)}</p>` : ''}
-${p.links.length ? `<p class="botoes">${p.links.map(l => `<a class="botao" href="${e(l.url)}" rel="noopener nofollow ugc">${e(l.texto)}</a>`).join('')}</p>` : ''}</div>
+<div class="apresentacao"><h1 translate="no">${e(p.nome)}</h1>
+${Object.keys(p.descricao).length ? `<p>${versoes(p.descricao)}</p>` : ''}
+${p.links.length ? `<p class="botoes">${p.links.map(l => `<a class="botao" href="${e(l.url)}" rel="noopener nofollow ugc">${versoes(l.texto)}</a>`).join('')}</p>` : ''}</div>
 ${p.capa ? `<img class="capa" src="${p.prontas.get(p.capa).src}" alt="" width="${p.prontas.get(p.capa).largura}" height="${p.prontas.get(p.capa).altura}">` : ''}
 </header>
 <div class="colunas">
-<div class="texto">${texto || '<p class="apagado">Ainda não há mais nada escrito sobre este projeto.</p>'}</div>
+<div class="texto">${texto || t('p', 'sem_texto', null, 'class="apagado"')}</div>
 <aside>
-<section><h2>Quem fez</h2><ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
-<section><h2>Números</h2><p class="numeros">${contas(p)}</p></section>
-${p.tags.length ? `<section><h2>Hashtags</h2><p class="etiquetas">${p.tags.map(t => `<a href="/projetos/?tag=${encodeURIComponent(t)}">#${e(t)}</a>`).join(' ')}</p></section>` : ''}
-<section class="acoes">${coracao(p, '<span>Favorito</span>')}${p.repositorio ? `<a href="https://github.com/${e(p.repositorio)}" rel="noopener">Ver o código</a>` : ''}
-<button type="button" class="ligacao" data-partilhar hidden>Partilhar</button>
-<a href="${PRINCIPAL}/issues/new?template=denunciar.yml&amp;projeto=${encodeURIComponent(p.id)}">Denunciar</a></section>
+<section>${t('h2', 'quem_fez')}<ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
+<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}</p></section>
+${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">#${e(tag)}</a>`).join(' ')}</p></section>` : ''}
+<section class="acoes">${coracao(p, t('span', 'favorito'))}${p.repositorio ? t('a', 'ver_codigo', null, `href="https://github.com/${e(p.repositorio)}" rel="noopener"`) : ''}
+${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar hidden')}
+${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.yml&amp;projeto=${encodeURIComponent(p.id)}"`)}</section>
 </aside>
 </div>
 </article>`
@@ -221,46 +243,46 @@ ${p.tags.length ? `<section><h2>Hashtags</h2><p class="etiquetas">${p.tags.map(t
 
     // ---------- pessoas ----------
     const visiveis = [...pessoas.values()].filter(x => x.projetos.length || x.perfil).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt'));
-    await escrever('/pessoas/', pagina({
-        titulo: 'Pessoas | Build By Us', atual: 'pessoas', caminho: '/pessoas/', descricao: 'Quem faz os projetos do Build By Us.',
-        corpo: `<h1>Pessoas</h1>
-<ul class="gente">${visiveis.map(x => `<li><a href="${paginaDe(x.github)}"><img src="${foto(x.github, 160)}" alt="" width="72" height="72" loading="lazy"><strong>${e(nomeDe(x))}</strong><span>${plural(x.projetos.length, 'projeto', 'projetos')}</span></a></li>`).join('')}</ul>`
+    await escrever('/people/', pagina({
+        titulo: 'pessoas', atual: 'pessoas', caminho: '/people/', descricao: 'The people behind the projects on Build By Us.',
+        corpo: `${t('h1', 'pessoas')}
+<ul class="gente">${visiveis.map(x => `<li><a href="${paginaDe(x.github)}"><img src="${foto(x.github, 160)}" alt="" width="72" height="72" loading="lazy"><strong translate="no">${e(nomeDe(x))}</strong>${t('span', 'n_projetos', { n: x.projetos.length })}</a></li>`).join('')}</ul>`
     }));
     for (const x of visiveis) {
         const meus = x.projetos.filter(({ projeto }) => projeto.dono.toLowerCase() === x.github.toLowerCase()).map(y => y.projeto);
         const outros = x.projetos.filter(({ projeto }) => projeto.dono.toLowerCase() !== x.github.toLowerCase()).map(y => y.projeto);
         const manta = lista => `<ul class="manta">${lista.map(quadrado).join('')}</ul>`;
         await escrever(paginaDe(x.github), pagina({
-            titulo: `${nomeDe(x)} | Build By Us`, atual: 'pessoas', caminho: paginaDe(x.github), descricao: x.perfil?.sobre || `Projetos de ${nomeDe(x)} no Build By Us.`,
+            nome: nomeDe(x), atual: 'pessoas', caminho: paginaDe(x.github), descricao: primeiro(x.perfil?.sobre || {}) || `Projects by ${nomeDe(x)} on Build By Us.`,
             corpo: `<header class="perfil"><img src="${foto(x.github, 240)}" alt="" width="112" height="112">
-<div><h1>${e(nomeDe(x))}</h1>${x.perfil?.sobre ? `<p>${e(x.perfil.sobre)}</p>` : ''}
-<p class="etiquetas"><a href="https://github.com/${e(x.github)}" rel="noopener">GitHub</a> ${(x.perfil?.links || []).map(l => `<a href="${e(l.url)}" rel="noopener nofollow ugc">${e(l.texto)}</a>`).join(' ')}</p></div></header>
-${meus.length ? `<h2>Projetos</h2>${manta(meus)}` : ''}${outros.length ? `<h2>Também participou em</h2>${manta(outros)}` : ''}${x.projetos.length ? '' : '<p class="apagado">Ainda não tem projetos publicados.</p>'}`
+<div><h1 translate="no">${e(nomeDe(x))}</h1>${Object.keys(x.perfil?.sobre || {}).length ? `<p>${versoes(x.perfil.sobre)}</p>` : ''}
+<p class="etiquetas"><a href="https://github.com/${e(x.github)}" rel="noopener">GitHub</a> ${(x.perfil?.links || []).map(l => `<a href="${e(l.url)}" rel="noopener nofollow ugc">${versoes(l.texto)}</a>`).join(' ')}</p></div></header>
+${meus.length ? `${t('h2', 'projetos')}${manta(meus)}` : ''}${outros.length ? `${t('h2', 'tambem')}${manta(outros)}` : ''}${x.projetos.length ? '' : t('p', 'sem_projetos', null, 'class="apagado"')}`
         }));
     }
 
     // ---------- resto ----------
-    await escrever('/participar/', pagina({
-        titulo: 'Participar | Build By Us', atual: 'participar', caminho: '/participar/', descricao: 'Como mostrar o teu projeto no Build By Us.',
-        corpo: `<div class="texto estreito"><h1>Juntar o meu projeto</h1>
-<p>Serve qualquer coisa que tenhas feito: um jogo, um site, uma app, uma música, um robô. Só precisas de uma conta gratuita no <a href="https://github.com/signup">GitHub</a>, e dá para fazer tudo pelo telemóvel.</p>
+    const passo = (n, extra = '') => `<li>${t('h2', `p${n}`)}${t('p', `p${n}_texto`)}${extra}</li>`;
+    const lista = chaves => `<ul>${chaves.map(chave => t('li', chave)).join('')}</ul>`;
+    await escrever('/join/', pagina({
+        titulo: 'participar', atual: 'participar', caminho: '/join/', descricao: 'How to show your project on Build By Us.',
+        corpo: `<div class="texto estreito">${t('h1', 'p_titulo')}
+${t('p', 'p_texto')}
+<p>${t('a', 'p_conta', null, 'href="https://github.com/signup"')}</p>
 <ol class="passos">
-<li><h2>Pede acesso</h2><p>Conta em duas linhas o que queres mostrar. O pedido fica público no GitHub.</p><p><a class="botao" href="${PRINCIPAL}/issues/new?template=pedir-acesso.yml">Pedir acesso</a></p></li>
-<li><h2>Recebe o teu espaço</h2><p>Se o pedido for aceite, recebes um convite por email para um repositório só teu, com o teu nome.</p></li>
-<li><h2>Preenche a pasta do projeto</h2><p>Lá dentro há uma pasta de exemplo com três ficheiros: as informações, a capa e o texto da página. Muda-os para os teus.</p></li>
-<li><h2>Espera uns minutos</h2><p>O site atualiza-se sozinho, normalmente em 10 a 15 minutos. Podes ter vários projetos: é uma pasta para cada um.</p></li>
+${passo(1, `<p>${t('a', 'p1_botao', null, `class="botao" href="${PRINCIPAL}/issues/new?template=pedir-acesso.yml"`)}</p>`)}
+${passo(2)}${passo(3)}${passo(4)}
 </ol>
-<h2>O que podes personalizar</h2>
-<ul><li>Capa, cor, padrão do tecido e tipo de letra</li><li>Botões para onde quiseres: o projeto, a loja, as redes</li><li>Texto, fotografias e vídeos do YouTube</li><li>Hashtags e todas as pessoas que ajudaram</li></ul>
-<h2>Regras</h2>
-<ul><li>Mostra só projetos teus, ou em que participaste.</li><li>Nada de conteúdo ofensivo, ilegal ou enganador.</li><li>Pergunta às pessoas antes de as mencionares.</li></ul>
-<p>Alguém te mencionou e não queres aparecer? <a href="${PRINCIPAL}/issues/new?template=nao-mencionar.yml">Pede para sair</a>.</p></div>`
+${t('h2', 'p_mudar')}${lista(['p_m1', 'p_m2', 'p_m3', 'p_m4', 'p_m5'])}
+${t('h2', 'p_regras')}${lista(['p_r1', 'p_r2', 'p_r3'])}
+<p>${t('span', 'p_sair')} ${t('a', 'p_sair_botao', null, `href="${PRINCIPAL}/issues/new?template=nao-mencionar.yml"`)}</p></div>`
     }));
-    await escrever('/avisos/', pagina({
-        titulo: 'Avisos | Build By Us', caminho: '/avisos/', descricao: 'Problemas encontrados nos projetos.',
-        corpo: `<div class="texto estreito"><h1>Avisos</h1>${avisos.length ? `<p>Coisas a corrigir nas pastas dos projetos:</p><ul>${avisos.map(a => `<li><strong>${e(a.dono)}/${e(a.onde)}</strong>: ${e(a.mensagem)}</li>`).join('')}</ul>` : '<p>Está tudo em ordem.</p>'}</div>`
+    await escrever('/notices/', pagina({
+        titulo: 'avisos', caminho: '/notices/', descricao: 'Problems found in the projects.',
+        corpo: `<div class="texto estreito">${t('h1', 'avisos')}${avisos.length ? `${t('p', 'avisos_texto')}<ul>${avisos.map(a => `<li><strong translate="no">${e(a.dono)}/${e(a.onde)}</strong>: ${versoes(a.mensagem)}</li>`).join('')}</ul>` : t('p', 'avisos_nada')}</div>`
     }));
-    await escrever('/404.html', pagina({ titulo: 'Página não encontrada | Build By Us', caminho: '/404.html', descricao: 'Esta página não existe.', corpo: '<div class="texto estreito"><h1>Este retalho não existe</h1><p>O projeto pode ter mudado de nome ou saído do site.</p><p><a class="botao" href="/projetos/">Ver todos os projetos</a></p></div>' }));
+    await escrever('/404.html', pagina({ titulo: 'nao_ha', caminho: '/404.html', descricao: 'This page does not exist.', corpo: `<div class="texto estreito">${t('h1', 'nao_ha')}${t('p', 'nao_ha_texto')}<p>${t('a', 'ver_todos', null, 'class="botao" href="/projects/"')}</p></div>` }));
+    for (const [antigo, novo] of [['/projetos/', '/projects/'], ['/pessoas/', '/people/'], ['/participar/', '/join/'], ['/avisos/', '/notices/'], ...visiveis.map(x => [paginaDe(x.github).replace('people', 'pessoas'), paginaDe(x.github)])]) await escrever(antigo, desvio(novo));
     await writeFile(path.join(saida, '.nojekyll'), '');
     return { projetos, avisos };
 }
@@ -268,5 +290,5 @@ ${meus.length ? `<h2>Projetos</h2>${manta(meus)}` : ''}${outros.length ? `<h2>Ta
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const { projetos, avisos } = await gerar();
     console.log(`${projetos.length} projetos, ${avisos.length} avisos.`);
-    for (const a of avisos) console.log(`- ${a.dono}/${a.onde}: ${a.mensagem}`.replace(/[\r\n]/g, ' '));
+    for (const a of avisos) console.log(`- ${a.dono}/${a.onde}: ${a.mensagem.pt}`.replace(/[\r\n]/g, ' '));
 }

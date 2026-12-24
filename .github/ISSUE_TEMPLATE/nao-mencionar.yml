@@ -1,12 +1,12 @@
-name: Não quero ser mencionado
-description: Tirar o meu nome de todos os projetos
-title: "Não me mencionem"
+name: Remove my name / Tirar o meu nome
+description: I don't want to be mentioned / Não quero ser mencionado
+title: "Remove my name"
 labels: [mencao]
 body:
   - type: input
     id: nome
     attributes:
-      label: Que nome queres que saia?
-      description: O nome no GitHub, ou o nome tal como aparece no site.
+      label: Which name should be removed? / Que nome queres que saia?
+      description: Your GitHub name, or the name as shown on the site. / O nome no GitHub, ou o nome tal como aparece no site.
     validations:
       required: true
