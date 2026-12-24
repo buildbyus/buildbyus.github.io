@@ -51,6 +51,8 @@ Cada visitante guarda os seus com o coração, e aparecem na página inicial. Fi
 - Uma vez por dia, atualiza os downloads e a cópia das visitas.
 - Para atualizar já: **Actions**, **Publicar**, **Run workflow**.
 
+Nas definições do repositório, em **Pages**, a opção **Source** tem de estar em **GitHub Actions**. Com **Deploy from a branch**, o GitHub publica este README no lugar do site.
+
 As visitas são contadas pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um serviço externo gratuito, uma por sessão. É fácil inflacioná-las, por isso são só uma indicação. Os downloads são os dos ficheiros anexados às releases do GitHub.
 
 ## Segurança
