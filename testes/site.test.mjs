@@ -98,7 +98,9 @@ test('site completo: menções, bloqueios e quem não quer aparecer', async () =
     assert.equal(avisos.length, 2);
     const inicio = await readFile(f('fora/index.html'), 'utf8');
     const jogo = await readFile(f('fora/p/ana/jogo/index.html'), 'utf8');
-    for (const html of [inicio, jogo]) {
+    const todos = await readFile(f('fora/projetos/index.html'), 'utf8');
+    assert.match(todos, /data-favorito="ana\/jogo"/);
+    for (const html of [inicio, todos, jogo]) {
         assert.doesNotMatch(html, /<script>|eva/i);
         assert.doesNotMatch(html, /Bloqueado|Intruso/);
     }

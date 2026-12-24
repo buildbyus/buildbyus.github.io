@@ -33,6 +33,10 @@ Não a convides para a organização: basta o acesso ao repositório dela.
 | Uma pessoa | Tira-a de `pessoas` e, se for preciso, tira-lhe o acesso ao repositório |
 | Uma menção | Põe o nome em `nao_mencionar` |
 
+## Favoritos
+
+Cada visitante guarda os seus com o coração, e aparecem na página inicial. Ficam só no browser dele. Quem ainda não tem vê os quatro projetos mais visitados.
+
 ## Quando se atualiza
 
 - De 10 em 10 minutos, vê se algum repositório mudou. Se não mudou, não faz nada.

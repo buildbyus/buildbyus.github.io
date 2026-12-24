@@ -6,6 +6,44 @@ const sessao = {
     guardar(chave, valor) { try { sessionStorage.setItem(chave, valor); } catch { /* sem memória, conta outra vez */ } }
 };
 
+// ---------- favoritos ----------
+// Ficam só neste browser. A lista vai do mais recente para o mais antigo.
+const favoritos = {
+    ler() { try { const l = JSON.parse(localStorage.getItem('favoritos')); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } },
+    guardar(lista) { try { localStorage.setItem('favoritos', JSON.stringify(lista)); return true; } catch { return false; } }
+};
+function pintarCoracoes() {
+    const lista = favoritos.ler();
+    for (const b of document.querySelectorAll('[data-favorito]')) {
+        b.hidden = false;
+        b.setAttribute('aria-pressed', lista.includes(b.dataset.favorito));
+    }
+}
+document.addEventListener('click', evento => {
+    const id = evento.target.closest('[data-favorito]')?.dataset.favorito;
+    if (!id) return;
+    const lista = favoritos.ler();
+    if (favoritos.guardar(lista.includes(id) ? lista.filter(x => x !== id) : [id, ...lista])) pintarCoracoes();
+});
+addEventListener('storage', pintarCoracoes);
+
+const zona = document.getElementById('favoritos');
+if (zona) {
+    const lista = favoritos.ler();
+    document.getElementById('dica').hidden = lista.length > 0;
+    if (lista.length) {
+        try {
+            const pagina = new DOMParser().parseFromString(await (await fetch('/projetos/')).text(), 'text/html');
+            const quadrados = lista.map(id => pagina.querySelector(`[data-favorito="${CSS.escape(id)}"]`)?.closest('.projeto')).filter(Boolean);
+            if (quadrados.length) {
+                zona.querySelector('h2').textContent = 'Os teus favoritos';
+                zona.querySelector('.manta').replaceChildren(...quadrados);
+            }
+        } catch { /* ficam os mais visitados */ }
+    }
+}
+pintarCoracoes();
+
 // ---------- procurar, hashtags e ordem ----------
 const manta = document.getElementById('manta');
 if (manta) {
