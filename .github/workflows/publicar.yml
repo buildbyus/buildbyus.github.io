@@ -7,6 +7,11 @@ on:
     - cron: "4-59/10 * * * *" # vê se algum repo mudou
     - cron: "17 5 * * *" # uma vez por dia, atualiza visitas e downloads
   workflow_dispatch:
+  # Rede de segurança: se o Pages estiver em "Deploy from a branch", o GitHub publica o README por cima do site.
+  # Com a opção "GitHub Actions" isto nunca chega a correr.
+  workflow_run:
+    workflows: ["pages build and deployment", "pages-build-deployment"]
+    types: [completed]
 
 permissions:
   contents: write # guarda o dados/estado.json
