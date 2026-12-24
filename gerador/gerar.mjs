@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
+import { formasDe, grupoDe, nomeEm, textosDas } from './hashtags.mjs';
 import { lerPessoa, primeiro } from './ler.mjs';
 import { formatar, LINGUAS, TEXTOS } from './linguas.mjs';
 import { escapar as e, markdown } from './markdown.mjs';
@@ -16,6 +17,7 @@ const ingles = (chave, vars) => formatar(TEXTOS.en[chave], 'en', vars);
 const comVars = vars => vars ? ` data-vars="${e(JSON.stringify(vars))}"` : '';
 const t = (etiqueta, chave, vars, atributos = '') => `<${etiqueta}${atributos && ` ${atributos}`} data-t="${chave}"${comVars(vars)}>${e(ingles(chave, vars))}</${etiqueta}>`;
 const rotulo = (chave, vars) => `aria-label="${e(ingles(chave, vars))}" data-t-rotulo="${chave}"${comVars(vars)}`;
+const nomeTag = id => `#<span${nomeEm(id, 'pt') !== id || nomeEm(id, 'en') !== id || grupoDe(id) !== 'outras' ? ` data-t="tag:${e(id)}"` : ''} translate="no">${e(nomeEm(id, 'en'))}</span>`;
 /** Texto escrito por uma pessoa, em uma ou mais línguas. Sem JavaScript aparece em inglês, se houver. */
 function versoes(textos, etiqueta = 'span', formato = e) {
     const pares = Object.entries(textos);
@@ -93,7 +95,6 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     const numeros = JSON.parse(await readFile(estado, 'utf8')).projetos;
     await rm(saida, { recursive: true, force: true });
     await cp('site', saida, { recursive: true });
-    await writeFile(path.join(saida, 'lingua.js'), (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(TEXTOS)));
     const escrever = async (caminho, html) => {
         const ficheiro = path.join(saida, caminho, caminho.endsWith('.html') ? '' : 'index.html');
         await mkdir(path.dirname(ficheiro), { recursive: true });
@@ -125,6 +126,9 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
         }
     }
     for (const p of projetos) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.push({ projeto: p, papel: x.papel });
+    const dasTags = textosDas([...new Set(projetos.flatMap(p => p.tags))]);
+    const textos = Object.fromEntries(Object.entries(TEXTOS).map(([l, x]) => [l, { ...x, ...dasTags[l] }]));
+    await writeFile(path.join(saida, 'lingua.js'), (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(textos)));
     const nomeDe = x => x.nome || pessoas.get(x.github?.toLowerCase())?.perfil?.nome || x.github;
     const paginaDe = github => `/people/${github.toLowerCase()}/`;
     const mencao = nome => {
@@ -169,7 +173,7 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     };
     const contas = p => `<span class="contas">${t('span', 'visitas', { n: p.visitas }, `data-visitas="${e(chaveVisitas(p.id))}"`)}${p.downloads === null ? '' : ` ${t('span', 'downloads', { n: p.downloads })}`}</span>`;
     const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
-    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.tags.map(t => `#${t}`), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
+    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
 ${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" height="480" loading="lazy">` : `<span class="capa inicial padrao-${p.padrao}" aria-hidden="true">${e([...p.nome][0].toUpperCase())}</span>`}
 <span class="legenda"><strong translate="no">${e(p.nome)}</strong>${contas(p)}${caras(p.pessoas)}</span>
@@ -198,16 +202,22 @@ ${t('p', 'dica', null, 'class="apagado" id="dica" hidden')}
     const recentes = [...projetos].sort((a, b) => b.desde.localeCompare(a.desde) || a.nome.localeCompare(b.nome, 'pt'));
     const contagem = new Map();
     for (const p of projetos) for (const t of p.tags) contagem.set(t, (contagem.get(t) || 0) + 1);
-    const tags = [...contagem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 24);
+    const tags = [...contagem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt'));
     await escrever('/projects/', pagina({
         titulo: 'todos_titulo', atual: 'projetos', caminho: '/projects/', descricao: 'Search every project on Build By Us.',
         corpo: `${t('h1', 'todos_titulo')}
 <form class="procurar" role="search" id="procurar">
-<label class="campo">${t('span', 'procurar')}<input type="search" name="q" placeholder="${e(ingles('procurar_exemplo'))}" data-t-placeholder="procurar_exemplo" autocomplete="off"></label>
-<label class="campo ordem">${t('span', 'ordenar')}<select name="ordem">${t('option', 'recentes', null, 'value="recentes"')}${t('option', 'mais_visitados', null, 'value="visitas"')}${t('option', 'alfabetica', null, 'value="nome"')}</select></label>
+<fieldset class="modos"><legend class="so-leitor" data-t="procurar_por">${ingles('procurar_por')}</legend>
+<label><input type="radio" name="modo" value="nome" checked>${t('span', 'por_nome')}</label><label><input type="radio" name="modo" value="tags">${t('span', 'hashtags')}</label></fieldset>
+<label class="ordem">${t('span', 'ordenar', null, 'class="so-leitor"')}<select name="ordem">${t('option', 'recentes', null, 'value="recentes"')}${t('option', 'mais_visitados', null, 'value="visitas"')}${t('option', 'alfabetica', null, 'value="nome"')}</select></label>
+<input type="search" name="q" ${rotulo('procurar_nome')} placeholder="${e(ingles('procurar_nome'))}" data-t-placeholder="procurar_nome" autocomplete="off" enterkeyhint="search">
 </form>
-${tags.length ? `<div class="filtros" id="filtros" role="group" aria-label="Hashtags">${tags.map(([tag, n]) => `<button type="button" data-tag="${e(tag)}" aria-pressed="false" translate="no">#${e(tag)} <span>${n}</span></button>`).join('')}</div>` : ''}
-<p class="resultado" id="resultado" role="status"></p>
+<div class="hashtags" id="hashtags" hidden>${['tipo', 'plataforma', 'tecnologia', 'tema', 'outras'].map(grupo => {
+            const doGrupo = tags.filter(([id]) => grupoDe(id) === grupo);
+            return doGrupo.length ? `<section role="group" ${rotulo(`g_${grupo}`)}>${t('h2', `g_${grupo}`)}<div>${doGrupo.map(([id, n]) => `<button type="button" data-tag="${e(id)}" data-formas="${e(formasDe(id).join(' '))}" aria-pressed="false">${nomeTag(id)} <span>${n}</span></button>`).join('')}</div></section>` : '';
+        }).join('')}
+${t('p', 'nenhuma_tag', null, 'class="apagado" id="nenhuma-tag" hidden')}</div>
+<p class="resultado"><span id="resultado" role="status"></span> ${t('button', 'limpar', null, 'type="button" class="ligacao" id="limpar" hidden')}</p>
 <ul class="manta" id="manta">
 ${recentes.map(quadrado).join('\n')}
 ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
@@ -241,7 +251,7 @@ ${p.capa ? `<img class="capa" src="${p.prontas.get(p.capa).src}" alt="" width="$
 <aside>
 <section>${t('h2', 'quem_fez')}<ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
 <section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}</p></section>
-${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">#${e(tag)}</a>`).join(' ')}</p></section>` : ''}
+${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">${nomeTag(tag)}</a>`).join(' ')}</p></section>` : ''}
 <section class="acoes">${coracao(p, t('span', 'favorito'))}${p.repositorio ? t('a', 'ver_codigo', null, `href="https://github.com/${e(p.repositorio)}" rel="noopener"`) : ''}
 ${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar hidden')}
 ${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.yml&amp;projeto=${encodeURIComponent(p.id)}"`)}</section>

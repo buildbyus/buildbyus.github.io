@@ -45,6 +45,10 @@ O que as pessoas escrevem aparece na língua em que o escreveram, ou nas versõe
 
 As animações estão em [`site/movimento.js`](site/movimento.js) e [`site/passagem.js`](site/passagem.js). Quem tiver o telemóvel ou o computador configurado para menos movimento vê o site parado.
 
+## Hashtags
+
+Na página dos projetos procura-se por nome ou por hashtags, que aparecem por grupos: tipo, plataforma, tecnologia e tema. As conhecidas estão em [`gerador/hashtags.mjs`](gerador/hashtags.mjs), com o nome em cada língua e as variantes que contam como a mesma. As outras ficam em "Outras". Para arrumar uma nova, basta juntá-la à lista.
+
 ## Favoritos
 
 Cada visitante guarda os seus com o coração, e aparecem na página inicial. Ficam só no browser dele. Quem ainda não tem vê os quatro projetos mais visitados.

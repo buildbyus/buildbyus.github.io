@@ -6,6 +6,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { chaveVisitas } from '../gerador/comum.mjs';
 import { gerar, tinta } from '../gerador/gerar.mjs';
+import { formasDe, grupoDe, hashtag, nomeEm } from '../gerador/hashtags.mjs';
 import { lerPessoa, slug } from '../gerador/ler.mjs';
 import { formatar, LINGUAS, TEXTOS } from '../gerador/linguas.mjs';
 import { linkSeguro, markdown } from '../gerador/markdown.mjs';
@@ -140,4 +141,18 @@ test('ficheiros em inglês e textos em várias línguas', async () => {
     assert.deepEqual(p.paginas, { en: 'Hello', pt: 'Olá' });
     assert.deepEqual(p.links[0].texto, { en: 'Play' });
     assert.deepEqual(p.pessoas[1].papel, { en: 'Art', fr: 'Dessin' });
+});
+
+test('hashtags iguais em línguas diferentes contam como a mesma', () => {
+    for (const forma of ['jogo', 'Jogos', '#game', 'GAME', 'jeu', 'Spiel']) assert.equal(hashtag(forma), 'game');
+    assert.equal(hashtag('Robótica'), 'robotics');
+    assert.equal(hashtag('C++'), 'cpp');
+    assert.equal(hashtag('c#'), 'csharp');
+    assert.equal(hashtag('Inteligência Artificial'), 'ai');
+    assert.equal(hashtag('Pão de Ló!'), 'pão-de-ló');
+    assert.equal(grupoDe('game'), 'tipo');
+    assert.equal(grupoDe('pão-de-ló'), 'outras');
+    assert.equal(nomeEm('game', 'pt'), 'jogo');
+    assert.ok(formasDe('game').includes('juego'));
+    assert.deepEqual(formasDe('pão-de-ló'), ['pao-de-lo']);
 });

@@ -62,16 +62,28 @@ if (zona) {
 }
 pintarCoracoes();
 
-// ---------- procurar, hashtags e ordem ----------
+// ---------- procurar por nome ou por hashtags ----------
 const manta = document.getElementById('manta');
 if (manta) {
     const form = document.getElementById('procurar');
-    const botoes = [...document.querySelectorAll('#filtros button')];
+    const painel = document.getElementById('hashtags');
+    const botoes = [...painel.querySelectorAll('button')];
     const projetos = [...manta.querySelectorAll('.projeto')];
     const aSeguir = manta.querySelector('.vazio');
+    const limpar = document.getElementById('limpar');
     const endereco = new URL(location.href);
-    let tag = endereco.searchParams.get('tag') || '';
-    form.q.value = endereco.searchParams.get('q') || '';
+    const MOSTRAR = matchMedia('(max-width: 640px)').matches ? 5 : 10; // hashtags por grupo, antes do "mostrar mais"
+    const abertos = new Set();
+    const escolhidas = new Set();
+    const escrito = { nome: endereco.searchParams.get('q') || '', tags: '' }; // cada modo lembra-se do que lá se escreveu
+    const tagsDe = p => p.dataset.tags.split(' ');
+
+    // Um link antigo pode trazer a hashtag noutra língua (?tag=jogo).
+    for (const pedida of (endereco.searchParams.get('tag') || '').split(',').map(simples).filter(Boolean)) {
+        const b = botoes.find(x => x.dataset.tag === pedida || x.dataset.formas.split(' ').includes(pedida));
+        if (b) escolhidas.add(b.dataset.tag);
+    }
+    form.modo.value = endereco.searchParams.has('tag') ? 'tags' : 'nome';
     if ([...form.ordem.options].some(o => o.value === endereco.searchParams.get('ordem'))) form.ordem.value = endereco.searchParams.get('ordem');
 
     const ordens = {
@@ -79,28 +91,90 @@ if (manta) {
         visitas: (a, b) => b.dataset.visitasTotal - a.dataset.visitasTotal,
         nome: () => 0
     };
-    const mostrar = () => {
-        const palavras = simples(form.q.value).split(/\s+/).filter(Boolean);
-        const aFiltrar = Boolean(tag || palavras.length);
-        let quantos = 0;
-        for (const p of projetos) {
-            const serve = (!tag || p.dataset.tags.split(' ').includes(tag)) && palavras.every(x => p.dataset.procura.includes(x));
-            p.hidden = !serve;
-            quantos += serve;
+    const mudarModo = () => {
+        const modo = form.modo.value;
+        form.q.value = escrito[modo];
+        form.q.placeholder = traduzir(modo === 'tags' ? 'procurar_tag' : 'procurar_nome');
+        form.q.setAttribute('aria-label', form.q.placeholder);
+        painel.hidden = modo !== 'tags';
+    };
+    /** Mostra em cada hashtag quantos projetos sobram se for escolhida, e esconde as que não servem para nada. */
+    const pintarHashtags = visiveis => {
+        const procurada = simples(form.q.value).replace(/^#/, '');
+        let algumaServe = false;
+        for (const grupo of painel.querySelectorAll('section')) {
+            const servem = [...grupo.querySelectorAll('button[data-tag]')].filter(b => {
+                const quantos = visiveis.filter(p => tagsDe(p).includes(b.dataset.tag)).length;
+                const escolhida = escolhidas.has(b.dataset.tag);
+                b.querySelector('span:last-child').textContent = quantos;
+                b.setAttribute('aria-pressed', escolhida);
+                b.hidden = !escolhida && (!quantos || !b.dataset.formas.split(' ').some(f => f.includes(procurada)));
+                return !b.hidden;
+            });
+            const cabem = procurada || abertos.has(grupo) ? Infinity : MOSTRAR;
+            if (servem.length > cabem + 1) servem.filter(b => !escolhidas.has(b.dataset.tag)).slice(cabem).forEach(b => { b.hidden = true; });
+            const escondidas = servem.filter(b => b.hidden).length;
+            grupo.querySelector('.ver-mais')?.remove();
+            if (escondidas) {
+                const mais = Object.assign(document.createElement('button'), { type: 'button', className: 'ligacao ver-mais', textContent: traduzir('ver_mais', { n: escondidas }) });
+                mais.addEventListener('click', () => { abertos.add(grupo); mostrar(); });
+                grupo.lastElementChild.append(mais);
+            }
+            grupo.hidden = !servem.length;
+            algumaServe ||= servem.length > 0;
         }
+        document.getElementById('nenhuma-tag').hidden = algumaServe;
+    };
+    const mostrar = () => {
+        const porTags = form.modo.value === 'tags';
+        escrito[form.modo.value] = form.q.value;
+        const palavras = porTags ? [] : simples(form.q.value).split(/\s+/).filter(Boolean);
+        const aFiltrar = porTags ? escolhidas.size > 0 : palavras.length > 0;
+        for (const p of projetos) p.hidden = porTags ? ![...escolhidas].every(x => tagsDe(p).includes(x)) : !palavras.every(x => p.dataset.procura.includes(x));
+        const visiveis = projetos.filter(p => !p.hidden);
         projetos.sort((a, b) => ordens[form.ordem.value](a, b) || a.dataset.nome.localeCompare(b.dataset.nome, 'pt'));
         for (const p of projetos) manta.insertBefore(p, aSeguir);
         manta.classList.toggle('a-filtrar', aFiltrar);
-        for (const b of botoes) b.setAttribute('aria-pressed', b.dataset.tag === tag);
-        document.getElementById('resultado').textContent = !aFiltrar ? '' : quantos ? traduzir(tag ? 'n_projetos_tag' : 'n_projetos', { n: quantos, tag }) : traduzir('nenhum');
-        for (const [nome, valor] of [['q', form.q.value.trim()], ['tag', tag], ['ordem', form.ordem.value === 'recentes' ? '' : form.ordem.value]]) valor ? endereco.searchParams.set(nome, valor) : endereco.searchParams.delete(nome);
+        if (porTags) pintarHashtags(visiveis);
+        document.getElementById('resultado').textContent = !aFiltrar ? '' : visiveis.length ? traduzir('n_projetos', { n: visiveis.length }) : traduzir('nenhum');
+        limpar.hidden = !aFiltrar;
+        for (const [nome, valor] of [['q', porTags ? '' : form.q.value.trim()], ['tag', porTags ? [...escolhidas].join(',') : ''], ['ordem', form.ordem.value === 'recentes' ? '' : form.ordem.value]]) valor ? endereco.searchParams.set(nome, valor) : endereco.searchParams.delete(nome);
         history.replaceState(null, '', endereco);
     };
     const mostrarArrumando = () => arrumar(projetos, mostrar);
-    form.q.addEventListener('input', mostrar); // a escrever, a resposta tem de ser imediata
+
+    form.q.addEventListener('input', () => {
+        // Quem escreve #jogo na pesquisa por nome quer uma hashtag.
+        if (form.modo.value === 'nome' && form.q.value.startsWith('#')) {
+            escrito.nome = '';
+            escolhidas.clear();
+            escrito.tags = form.q.value.slice(1);
+            form.modo.value = 'tags';
+            mudarModo();
+        }
+        mostrar(); // a escrever, a resposta tem de ser imediata
+    });
+    for (const radio of form.modo) radio.addEventListener('change', () => { mudarModo(); mostrarArrumando(); });
     form.ordem.addEventListener('change', mostrarArrumando);
-    form.addEventListener('submit', evento => { evento.preventDefault(); mostrar(); });
-    for (const b of botoes) b.addEventListener('click', () => { tag = tag === b.dataset.tag ? '' : b.dataset.tag; mostrarArrumando(); });
+    form.addEventListener('submit', evento => {
+        evento.preventDefault();
+        if (form.modo.value !== 'tags' || !form.q.value.trim()) return;
+        const primeira = botoes.find(b => !b.hidden && !escolhidas.has(b.dataset.tag)); // Enter escolhe a primeira que aparece
+        primeira?.click();
+    });
+    for (const b of botoes) b.addEventListener('click', () => {
+        const { tag } = b.dataset;
+        if (!escolhidas.delete(tag)) escolhidas.add(tag);
+        form.q.value = '';
+        mostrarArrumando();
+    });
+    limpar.addEventListener('click', () => {
+        escolhidas.clear();
+        form.q.value = '';
+        mostrarArrumando();
+        form.q.focus({ preventScroll: true });
+    });
+    mudarModo();
     mostrar();
 }
 

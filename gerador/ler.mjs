@@ -1,6 +1,7 @@
 // Lê e verifica a pasta de uma pessoa. Nada do que lá está é de confiança: o que não passar aqui não vai para o site.
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { hashtag } from './hashtags.mjs';
 import { linkSeguro } from './markdown.mjs';
 
 export const PADROES = ['liso', 'riscas', 'bolinhas', 'xadrez'];
@@ -139,7 +140,7 @@ async function lerProjeto(pasta, nomePasta, dono, json, avisar) {
 
     const pessoas = lerPessoas(dados.pessoas, base, avisar);
     if (!pessoas.some(p => p.github?.toLowerCase() === dono.toLowerCase())) pessoas.unshift({ github: dono, nome: '', papel: {}, link: null });
-    const tags = Array.isArray(dados.tags) ? [...new Set(dados.tags.map(t => texto(t, LIMITES.tag).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')).filter(Boolean))].slice(0, LIMITES.tags) : [];
+    const tags = Array.isArray(dados.tags) ? [...new Set(dados.tags.map(t => hashtag(texto(t, LIMITES.tag))).filter(Boolean))].slice(0, LIMITES.tags) : [];
 
     return {
         dono, slug: slug(nomePasta), nome, lingua: base, descricao: versoes(dados.descricao, LIMITES.descricao, base), tags, cor,
