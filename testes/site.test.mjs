@@ -123,6 +123,7 @@ test('todas as línguas têm todos os textos, com as mesmas variáveis', () => {
     }
     assert.equal(formatar(TEXTOS.en.visitas, 'en', { n: 1 }), '1 visit');
     assert.equal(formatar(TEXTOS.pt.visitas, 'pt', { n: 2 }), '2 visitas');
+    assert.equal(formatar(TEXTOS.pt.visitas, 'pt', { n: 0 }), '0 visitas');
 });
 
 test('ficheiros em inglês e textos em várias línguas', async () => {

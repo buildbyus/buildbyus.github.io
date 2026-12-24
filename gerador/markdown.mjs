@@ -14,9 +14,10 @@ const youtube = linha => /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?
 
 /**
  * opcoes.imagem(caminho) devolve { src, largura, altura } ou null
+ * opcoes.ampliar(imagem, descrição) envolve as imagens das galerias num botão
  * opcoes.mencao(nome) devolve o HTML de uma menção
  */
-export function markdown(texto, { imagem = () => null, mencao = nome => `@${nome}` } = {}) {
+export function markdown(texto, { imagem = () => null, ampliar = html => html, mencao = nome => `@${nome}` } = {}) {
     const guardados = [];
     const guardar = html => `\u0000${guardados.push(html) - 1}\u0000`;
     const repor = html => {
@@ -95,7 +96,7 @@ export function markdown(texto, { imagem = () => null, mencao = nome => `@${nome
         }
         if (soImagens(linha)) {
             const fotos = [];
-            for (; i < linhas.length && soImagens(linhas[i]); i++) for (const m of linhas[i].matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) fotos.push(figura(m[1], m[2]));
+            for (; i < linhas.length && soImagens(linhas[i]); i++) for (const m of linhas[i].matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) fotos.push(figura(m[1], m[2]) && ampliar(figura(m[1], m[2]), m[1]));
             const boas = fotos.filter(Boolean);
             if (boas.length) saida.push(`<div class="galeria">${boas.join('')}</div>`);
             continue;

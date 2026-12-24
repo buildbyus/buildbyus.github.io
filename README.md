@@ -41,6 +41,10 @@ O site está em inglês, português, espanhol, francês e alemão, e escolhe soz
 
 O que as pessoas escrevem aparece na língua em que o escreveram, ou nas versões que tiverem feito. Para o resto há um botão de tradução, que usa o tradutor do próprio browser ou, se não o tiver, o Google Tradutor.
 
+## Movimento
+
+As animações estão em [`site/movimento.js`](site/movimento.js) e [`site/passagem.js`](site/passagem.js). Quem tiver o telemóvel ou o computador configurado para menos movimento vê o site parado.
+
 ## Favoritos
 
 Cada visitante guarda os seus com o coração, e aparecem na página inicial. Ficam só no browser dele. Quem ainda não tem vê os quatro projetos mais visitados.

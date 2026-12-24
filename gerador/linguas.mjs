@@ -6,6 +6,7 @@ export const LINGUAS = { en: 'English', pt: 'Português', es: 'Español', fr: 'F
 const LINHAS = {
     saltar: ['Skip to content', 'Saltar para o conteúdo', 'Saltar al contenido', 'Aller au contenu', 'Zum Inhalt springen'],
     principal: ['Main', 'Principal', 'Principal', 'Principal', 'Hauptmenü'],
+    inicio: ['Home', 'Início', 'Inicio', 'Accueil', 'Start'],
     projetos: ['Projects', 'Projetos', 'Proyectos', 'Projets', 'Projekte'],
     pessoas: ['People', 'Pessoas', 'Personas', 'Personnes', 'Leute'],
     participar: ['Join', 'Participar', 'Participar', 'Participer', 'Mitmachen'],
@@ -47,6 +48,12 @@ const LINHAS = {
     partilhar: ['Share', 'Partilhar', 'Compartir', 'Partager', 'Teilen'],
     copiado: ['Link copied', 'Link copiado', 'Enlace copiado', 'Lien copié', 'Link kopiert'],
     sem_texto: ['Nothing else has been written about this project yet.', 'Ainda não há mais nada escrito sobre este projeto.', 'Todavía no hay nada más escrito sobre este proyecto.', 'Rien d’autre n’a encore été écrit sur ce projet.', 'Über dieses Projekt wurde noch nichts weiter geschrieben.'],
+    mais_projetos: ['More projects', 'Mais projetos', 'Más proyectos', 'Plus de projets', 'Weitere Projekte'],
+    ampliar: ['Enlarge image: {nome}', 'Ampliar imagem: {nome}', 'Ampliar imagen: {nome}', 'Agrandir l’image : {nome}', 'Bild vergrößern: {nome}'],
+    imagens: ['Images', 'Imagens', 'Imágenes', 'Images', 'Bilder'],
+    fechar: ['Close', 'Fechar', 'Cerrar', 'Fermer', 'Schließen'],
+    anterior: ['Previous', 'Anterior', 'Anterior', 'Précédente', 'Zurück'],
+    seguinte: ['Next', 'Seguinte', 'Siguiente', 'Suivante', 'Weiter'],
     alguem: ['someone', 'alguém', 'alguien', 'quelqu’un', 'jemand'],
     tambem: ['Also took part in', 'Também participou em', 'También participó en', 'A aussi participé à', 'Hat auch mitgemacht bei'],
     sem_projetos: ['No published projects yet.', 'Ainda não tem projetos publicados.', 'Todavía no tiene proyectos publicados.', 'Pas encore de projets publiés.', 'Noch keine veröffentlichten Projekte.'],
@@ -95,6 +102,7 @@ export const TEXTOS = Object.fromEntries(Object.keys(LINGUAS).map((lingua, i) =>
 
 export function formatar(texto, lingua, vars) {
     vars ??= {};
+    if (lingua === 'pt') lingua = 'pt-PT'; // no Brasil diz-se "0 visita"
     const [um, varios = um] = texto.split('|');
     const escolhido = new Intl.PluralRules(lingua).select(Number(vars.n)) === 'one' ? um : varios;
     return escolhido.replace(/\{(\w+)\}/g, (_, nome) => typeof vars[nome] === 'number' ? vars[nome].toLocaleString(lingua) : vars[nome] ?? '');

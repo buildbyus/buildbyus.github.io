@@ -1,3 +1,5 @@
+import { arrumar } from './movimento.js';
+
 const { traduzir } = window.idioma;
 const CONTADOR = 'https://abacus.jasoncameron.dev';
 const noSite = location.hostname === 'buildbyus.github.io';
@@ -24,7 +26,20 @@ document.addEventListener('click', evento => {
     const id = evento.target.closest('[data-favorito]')?.dataset.favorito;
     if (!id) return;
     const lista = favoritos.ler();
-    if (favoritos.guardar(lista.includes(id) ? lista.filter(x => x !== id) : [id, ...lista])) pintarCoracoes();
+    const guardou = !lista.includes(id);
+    if (!favoritos.guardar(guardou ? [id, ...lista] : lista.filter(x => x !== id))) return;
+    pintarCoracoes();
+    const botao = evento.target.closest('[data-favorito]');
+    botao.classList.toggle('acabou-de-guardar', guardou);
+    // Na página inicial, o que deixa de ser favorito sai da manta.
+    const quadrado = botao.closest('#favoritos .os-meus .projeto');
+    if (quadrado && !guardou) {
+        const manta = quadrado.parentElement;
+        arrumar([...manta.children], () => {
+            quadrado.remove();
+            if (!manta.children.length) location.reload();
+        });
+    }
 });
 addEventListener('storage', pintarCoracoes);
 
@@ -38,6 +53,7 @@ if (zona) {
             const quadrados = lista.map(id => pagina.querySelector(`[data-favorito="${CSS.escape(id)}"]`)?.closest('.projeto')).filter(Boolean);
             if (quadrados.length) {
                 zona.querySelector('h2').textContent = traduzir('favoritos');
+                zona.querySelector('.manta').classList.add('os-meus');
                 zona.querySelector('.manta').replaceChildren(...quadrados);
                 window.idioma.aplicar(zona.querySelector('.manta'));
             }
@@ -80,9 +96,11 @@ if (manta) {
         for (const [nome, valor] of [['q', form.q.value.trim()], ['tag', tag], ['ordem', form.ordem.value === 'recentes' ? '' : form.ordem.value]]) valor ? endereco.searchParams.set(nome, valor) : endereco.searchParams.delete(nome);
         history.replaceState(null, '', endereco);
     };
-    form.addEventListener('input', mostrar);
+    const mostrarArrumando = () => arrumar(projetos, mostrar);
+    form.q.addEventListener('input', mostrar); // a escrever, a resposta tem de ser imediata
+    form.ordem.addEventListener('change', mostrarArrumando);
     form.addEventListener('submit', evento => { evento.preventDefault(); mostrar(); });
-    for (const b of botoes) b.addEventListener('click', () => { tag = tag === b.dataset.tag ? '' : b.dataset.tag; mostrar(); });
+    for (const b of botoes) b.addEventListener('click', () => { tag = tag === b.dataset.tag ? '' : b.dataset.tag; mostrarArrumando(); });
     mostrar();
 }
 

@@ -8,11 +8,12 @@
     const preferidas = [...new Set([escolhida, ...(navigator.languages || [navigator.language]).map(raiz)].filter(Boolean))];
     const alvo = preferidas[0] || 'en'; // a língua da pessoa, mesmo que o site não a tenha
     const lingua = preferidas.find(l => l in LINGUAS) || 'en'; // a língua em que o site aparece
-    const plural = new Intl.PluralRules(lingua);
+    const regiao = lingua === 'pt' ? 'pt-PT' : lingua; // no Brasil diz-se "0 visita"
+    const plural = new Intl.PluralRules(regiao);
 
     function traduzir(chave, vars = {}) {
         const [um, varios = um] = TEXTOS[lingua][chave].split('|');
-        return (plural.select(Number(vars.n)) === 'one' ? um : varios).replace(/\{(\w+)\}/g, (_, nome) => typeof vars[nome] === 'number' ? vars[nome].toLocaleString(lingua) : vars[nome] ?? '');
+        return (plural.select(Number(vars.n)) === 'one' ? um : varios).replace(/\{(\w+)\}/g, (_, nome) => typeof vars[nome] === 'number' ? vars[nome].toLocaleString(regiao) : vars[nome] ?? '');
     }
     function aplicar(zona) {
         const vars = alvo => JSON.parse(alvo.dataset.vars || '{}');

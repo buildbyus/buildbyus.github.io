@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "4-59/10 * * * *" # vê se algum repo mudou
+    - cron: "3-53/10 * * * *" # vê se algum repo mudou
     - cron: "17 5 * * *" # uma vez por dia, atualiza visitas e downloads
   workflow_dispatch:
   # Rede de segurança: se o Pages estiver em "Deploy from a branch", o GitHub publica o README por cima do site.
@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: 24
       - id: buscar
-        run: node gerador/buscar.mjs ${{ github.event.schedule != '4-59/10 * * * *' && '--tudo' || '' }}
+        run: node gerador/buscar.mjs ${{ (github.event_name != 'schedule' || github.event.schedule == '17 5 * * *') && '--tudo' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - if: steps.buscar.outputs.mudou == 'true'
