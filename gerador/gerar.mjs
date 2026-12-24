@@ -141,9 +141,9 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
         return `<span class="caras">${mostrar.map(x => x.github ? `<img src="${foto(x.github, 48)}" alt="${e(nomeDe(x))}" width="24" height="24" loading="lazy">` : `<span class="cara" role="img" aria-label="${e(x.nome)}">${e([...x.nome][0].toUpperCase())}</span>`).join('')}${resto > 0 ? `<span class="mais" aria-label="e mais ${resto}">+${resto}</span>` : ''}</span>`;
     };
     const contas = p => `<span class="contas"><span data-visitas="${e(chaveVisitas(p.id))}">${plural(p.visitas, 'visita', 'visitas')}</span>${p.downloads === null ? '' : ` <span>${plural(p.downloads, 'download', 'downloads')}</span>`}</span>`;
-    const quadrado = p => `<li class="retalho projeto padrao-${p.padrao} letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, p.descricao, ...p.tags.map(t => `#${t}`), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
+    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, p.descricao, ...p.tags.map(t => `#${t}`), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
-${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" height="480" loading="lazy">` : `<span class="capa inicial" aria-hidden="true">${e([...p.nome][0].toUpperCase())}</span>`}
+${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" height="480" loading="lazy">` : `<span class="capa inicial padrao-${p.padrao}" aria-hidden="true">${e([...p.nome][0].toUpperCase())}</span>`}
 <span class="legenda"><strong>${e(p.nome)}</strong><span class="etiquetas">${p.tags.slice(0, 3).map(t => `#${e(t)}`).join(' ')}</span>${contas(p)}${caras(p.pessoas)}</span>
 </a></li>`;
     const TECIDOS = [['riscas', '#f2b134'], ['bolinhas', '#b23a48'], ['xadrez', '#2e6f57'], ['liso', '#8fb3d1'], ['riscas', '#6a4c93'], ['xadrez', '#2f5d8a']];
