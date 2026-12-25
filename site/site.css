@@ -152,6 +152,18 @@ main { flex: 1; padding-block: .75rem 4rem; }
 .texto code { padding: .1em .35em; background: var(--papel); font-size: .92em; }
 .texto pre { padding: 1rem; overflow-x: auto; background: var(--papel); }
 .texto pre code { padding: 0; }
+.texto li > ul, .texto li > ol { margin-top: .3rem; }
+.texto li.tarefa { list-style: none; margin-left: -1.3rem; }
+.texto .tabela { overflow-x: auto; overscroll-behavior-x: contain; }
+.texto table { border-collapse: collapse; }
+.texto th, .texto td { padding: .5rem .8rem; border: 1px solid var(--risco); text-align: left; vertical-align: top; }
+.texto th { background: var(--papel); }
+.texto .centro { text-align: center; }
+.texto .direita { text-align: right; }
+.texto details { padding: .7rem 1rem; border: 2px dashed var(--linha); }
+.texto summary { cursor: pointer; }
+.texto summary ~ * { margin-top: .8rem; }
+.texto kbd { padding: .1em .4em; border: 1px solid var(--linha); font: inherit; font-size: .92em; }
 .texto hr { border: 0; border-top: 2px dashed var(--risco); }
 .galeria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .75rem; align-items: start; }
 .galeria img { width: 100%; }

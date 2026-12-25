@@ -31,6 +31,30 @@ test('markdown: formatação', () => {
     assert.match(markdown('Olá @maria.', { mencao: n => `[${n}]` }), /Olá \[maria\]\./);
 });
 
+test('markdown: tabelas', () => {
+    assert.equal(markdown('Teclas:\n| PC | Ação |\n| --- | :-: |\n| E | **Usar** |\n| a \\| b |\n\nfim'),
+        '<p>Teclas:</p>\n<div class="tabela"><table><thead><tr><th>PC</th><th class="centro">Ação</th></tr></thead><tbody><tr><td>E</td><td class="centro"><strong>Usar</strong></td></tr><tr><td>a | b</td><td class="centro"></td></tr></tbody></table></div>\n<p>fim</p>');
+    assert.equal(markdown('a | b\nc | d'), '<p>a | b<br>c | d</p>');
+});
+
+test('markdown: o resto do que se usa no GitHub', () => {
+    const casos = {
+        '- a\n  - b\n    - c\n- d': '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li><li>d</li></ul>',
+        '3. a\n\n4. b': '<ol start="3"><li>a</li><li>b</li></ol>',
+        '1. a\n   ```\n   x\n   ```\n2. b': '<ol><li>a<pre><code>x</code></pre></li><li>b</li></ol>',
+        '+ [x] feito\n+ [ ] falta': '<ul><li class="tarefa"><input type="checkbox" disabled checked> feito</li><li class="tarefa"><input type="checkbox" disabled> falta</li></ul>',
+        '~~não~~ _sim_ __muito__ ***tudo*** nome_de_ficheiro': '<p><del>não</del> <em>sim</em> <strong>muito</strong> <strong><em>tudo</em></strong> nome_de_ficheiro</p>',
+        '\\*nada\\* <kbd>E</kbd> a<br>b': '<p>*nada* <kbd>E</kbd> a<br>b</p>',
+        'Título\n===\nOutro\n---': '<h2>Título</h2>\n<h3>Outro</h3>',
+        '## Fim ##\n<!-- nota -->\n~~~js\n1 < 2\n~~~': '<h3>Fim</h3>\n<pre><code>1 &lt; 2</code></pre>',
+        '<details>\n<summary>**Mais**</summary>\n\ntexto\n</details>\nfim': '<details><summary><strong>Mais</strong></summary><p>texto</p></details>\n<p>fim</p>',
+        '> [!TIP]\n> - a': '<blockquote><p><strong>Tip</strong></p>\n<ul><li>a</li></ul></blockquote>'
+    };
+    for (const [md, html] of Object.entries(casos)) assert.equal(markdown(md), html, md);
+    assert.match(markdown('[a](https://a.pt "título") <https://b.pt>'), /href="https:\/\/a\.pt\/"[^>]*>a<\/a> <a href="https:\/\/b\.pt\/"/);
+    assert.doesNotMatch(markdown('<b onclick=x>a</b> <kbd><script>x</script></kbd> | <img src=x onerror=y>'), /<(b|script|img)/);
+});
+
 test('markdown: nada passa como código', () => {
     for (const mau of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '[x](javascript:alert(1))', '[x](data:text/html,<script>1</script>)', '![x" onerror="alert(1)](a.png)', '`<script>`', '[<img src=x onerror=1>](https://a.pt/"onmouseover="1)', '```\n</code><script>1</script>\n```', '@a"><script>', '\u00000\u0000 \u000099\u0000', 'https://a.pt/"><script>1</script>']) {
         const html = markdown(mau, { imagem: () => ({ src: '/1.webp', largura: 1, altura: 1 }) });
