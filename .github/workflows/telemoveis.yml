@@ -59,7 +59,7 @@ jobs:
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
           python3 -m http.server 8000 --directory exemplo/site > /dev/null 2>&1 &
           safaridriver -p 4444 &
-          sleep 3
+          for i in $(seq 60); do curl -s http://localhost:4444/status > /dev/null && break; sleep 1; done
           node testes/telemoveis.mjs iphone http://localhost:8000
       - if: always()
         uses: actions/upload-artifact@v7
