@@ -3,6 +3,11 @@ name: Telemóveis
 # Desliza com o dedo num Android e num iPhone emulados. Demora, por isso só corre quando alguém carrega em "Run workflow".
 on:
   workflow_dispatch:
+    inputs:
+      so_android:
+        description: "Só o Android (o iPhone às vezes fica muito tempo à espera)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +43,7 @@ jobs:
           if-no-files-found: ignore
 
   iphone:
+    if: ${{ !inputs.so_android }}
     runs-on: macos-latest
     timeout-minutes: 25
     steps:

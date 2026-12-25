@@ -58,6 +58,7 @@ const caminho = 'location.pathname';
 try {
     await t.abrir(`${site}/p/ana/jogo/`);
     await ate("document.querySelectorAll('.paginas.prontas > article').length", 4, 'as quatro páginas juntaram-se');
+    await t.avaliar("['touchstart', 'touchmove', 'touchend', 'touchcancel'].map(n => addEventListener(n, () => { window.toques = `${window.toques || ''} ${n}`; }, { passive: true })).length");
     for (const destino of ['/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/']) { await t.dedo(0.85, 0.6, 0.15, 0.6); await ate(caminho, destino, `deslizar para a esquerda leva a ${destino}`); await espera(500); }
     await t.dedo(0.15, 0.6, 0.85, 0.6);
     await ate(caminho, '/p/rui/letra/', 'deslizar para a direita volta atrás');
@@ -72,7 +73,13 @@ try {
     await ate('document.documentElement.scrollWidth <= innerWidth', true, 'nada sai do ecrã');
     await t.abrir(`${site}/projects/`);
     await ate("document.querySelectorAll('.monte').length", 1, 'o monte aparece no menu');
+} catch (erro) {
+    console.log(await t.avaliar("JSON.stringify([window.toques, document.querySelector('.paginas')?.scrollLeft, innerWidth, innerHeight, scrollY])"));
+    throw erro;
 } finally {
     await t.foto(`${qual}.png`).catch(erro => console.log(erro.message));
+    // TEMP
+    const { default: sharp } = await import('sharp');
+    console.log(`FOTO${(await sharp(`${qual}.png`).resize(360).jpeg({ quality: 50 }).toBuffer()).toString('base64')}FIM`);
     await t.fechar();
 }
