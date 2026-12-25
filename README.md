@@ -44,6 +44,8 @@ A chave manda em toda a organização: não a mostres a ninguém nem a escrevas 
 
 Não a convides para a organização: basta o acesso ao repositório dela.
 
+Se alguém não recebeu o convite, escreve `/convite @nome` em qualquer pedido. A resposta diz se a pessoa já o aceitou e, se não, envia-lhe um novo.
+
 ### Tirar do site
 
 | O quê | Como |

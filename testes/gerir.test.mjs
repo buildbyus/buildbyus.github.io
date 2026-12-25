@@ -98,6 +98,22 @@ test('erros explicados', async () => {
     assert.match((await correr({ texto: '/remover' })).resposta, /remover @maria/);
 });
 
+test('convite: já aceite, à espera ou inexistente', async () => {
+    const ver = p => rota => rota === 'GET repos/buildbyus/Maria/collaborators/Maria/permission' ? [200, { permission: p }] : rota === 'GET repos/buildbyus/Maria/invitations?per_page=100' ? [200, [{ id: 7, created_at: '2026-12-25T00:59:00Z', expired: false, invitee: { login: 'maria' } }]] : null;
+    const lista = ['goncalo-floro', 'Maria'];
+    const aceite = await correr({ texto: '/convite' }, ver('write'), lista);
+    assert.match(aceite.resposta, /já aceitou/);
+    assert.ok(!aceite.rotas.some(x => /^(PUT|DELETE|PATCH)/.test(x)));
+    const espera = await correr({ texto: '/convite @maria' }, ver('read'), lista);
+    assert.match(espera.resposta, /2026-12-25\), mas não tinha sido aceite/);
+    assert.ok(espera.rotas.indexOf('DELETE repos/buildbyus/Maria/invitations/7') < espera.rotas.indexOf('PUT repos/buildbyus/Maria/collaborators/Maria'));
+    assert.ok(espera.rotas.includes('DELETE repos/buildbyus/Maria/invitations/7'));
+    const nenhum = await correr({ texto: '/convite' }, rota => rota.endsWith('invitations?per_page=100') ? [200, []] : null, lista);
+    assert.match(nenhum.resposta, /Não havia nenhum convite/);
+    assert.match((await correr({ texto: '/convite' })).resposta, /ainda não foi aprovado/);
+    assert.equal((await correr({ texto: '/convite', quemEscreveu: 'maria' }, null, lista)).resultado, 'sem permissão');
+});
+
 test('remover', async () => {
     const r = await correr({ texto: '/remover @maria' }, null, ['goncalo-floro', 'Maria']);
     assert.deepEqual(r.aprovados.pessoas, ['goncalo-floro']);

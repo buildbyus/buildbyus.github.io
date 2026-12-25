@@ -1,6 +1,7 @@
 // Trata dos pedidos de acesso. Corre quando alguém abre um pedido ou lhe responde.
 //   /aprovar            cria o repo de quem pediu, convida-a e mostra-a no site
 //   /aprovar @maria     o mesmo, para outra pessoa
+//   /convite @maria     diz se já aceitou o convite e, se não, envia-lhe um novo
 //   /remover @maria     tira-a do site e tira-lhe o acesso (o repo não é apagado)
 // Só obedece a quem é administrador deste repositório.
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
@@ -31,9 +32,9 @@ async function github(metodo, caminho, { chave = process.env.GITHUB_TOKEN, corpo
 }
 
 export function lerOrdem(texto) {
-    const m = /^\s*\/(aprovar|approve|remover|remove)(?:\s+(@?[\w-]+))?\s*$/im.exec(texto || '');
+    const m = /^\s*\/(aprovar|approve|remover|remove|convite|invite)(?:\s+(@?[\w-]+))?\s*$/im.exec(texto || '');
     if (!m) return null;
-    return { acao: /^a/i.test(m[1]) ? 'aprovar' : 'remover', nome: m[2] ? nomeGithub(m[2]) : null, invalido: Boolean(m[2]) && !nomeGithub(m[2]) };
+    return { acao: /^a/i.test(m[1]) ? 'aprovar' : /^r/i.test(m[1]) ? 'remover' : 'convite', nome: m[2] ? nomeGithub(m[2]) : null, invalido: Boolean(m[2]) && !nomeGithub(m[2]) };
 }
 
 async function mudarAprovados(mudar) {
@@ -84,6 +85,30 @@ Your project shows up on the site a few minutes after you change \`"publish"\` t
 Bem-vindo(a)! ${convite.estado === 201 ? `Aceita o [convite](${url}/invitations) e depois abre` : 'Abre'} o [teu espaço](${url}). As instruções em português estão [aqui](${url}/blob/main/README.pt.md).`;
 }
 
+/** Diz em que ponto está o convite. Se ainda não foi aceite, troca-o por um novo, que chega outra vez por email. */
+async function convidar(pedido, chave) {
+    const { pessoas } = JSON.parse(await readFile('aprovados.json', 'utf8'));
+    const nome = pessoas.find(p => p.toLowerCase() === pedido.toLowerCase());
+    if (!nome) throw new Aviso(`\`${pedido}\` ainda não foi aprovado(a). Usa \`/aprovar @${pedido}\`.`);
+    const repo = `repos/${ORGANIZACAO}/${nome}`;
+    const url = `https://github.com/${ORGANIZACAO}/${nome}`;
+    const acesso = await github('GET', `${repo}/collaborators/${nome}/permission`, { chave, aceitar: [404] });
+    if (acesso.estado === 200 && ['admin', 'write'].includes(acesso.dados.permission)) {
+        return `✅ @${nome} already has access and can edit [this space](${url}).\n\n---\n\n@${nome} já aceitou o convite e pode editar o [seu espaço](${url}). Se não conseguir, está provavelmente com outra conta.`;
+    }
+    const { dados } = await github('GET', `${repo}/invitations?per_page=100`, { chave });
+    const antigos = dados.filter(c => c.invitee?.login?.toLowerCase() === nome.toLowerCase());
+    for (const c of antigos) await github('DELETE', `${repo}/invitations/${c.id}`, { chave, aceitar: [404] });
+    const novo = await github('PUT', `${repo}/collaborators/${nome}`, { chave, corpo: { permission: 'push' } });
+    if (novo.estado !== 201) return `@${nome} can edit [this space](${url}) now. / @${nome} já pode editar o [seu espaço](${url}).`;
+    const antes = antigos.length ? `O convite anterior existia (${antigos[0].created_at?.slice(0, 10) || 'sem data'}${antigos[0].expired ? ', já expirado' : ''}), mas não tinha sido aceite.` : 'Não havia nenhum convite à espera.';
+    return `✉️ @${nome}, here is a new invite: **[accept it here](${url}/invitations)**, signed in as \`${nome}\`. You don't need the email.
+
+---
+
+${antes} Enviei um novo: @${nome}, **[aceita-o aqui](${url}/invitations)**, com a conta \`${nome}\`. Não precisas do email.`;
+}
+
 async function remover(nome, chave) {
     const antes = JSON.parse(await readFile('aprovados.json', 'utf8')).pessoas;
     const certo = antes.find(p => p.toLowerCase() === nome.toLowerCase());
@@ -117,7 +142,7 @@ export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quem
         if (!chave) throw new Aviso('Falta a chave `GESTAO_TOKEN` nos segredos deste repositório. Os passos estão no [README](https://github.com/buildbyus/buildbyus.github.io#a-chave).');
         if (ordem.invalido || (ordem.acao === 'remover' && !ordem.nome)) throw new Aviso('Escreve o nome no GitHub, por exemplo `/remover @maria`.');
         const nome = ordem.nome || autorDoPedido;
-        await responder(ordem.acao === 'aprovar' ? await aprovar(nome, chave) : await remover(nome, chave));
+        await responder(await { aprovar, convite: convidar, remover }[ordem.acao](nome, chave));
         if (ordem.acao === 'aprovar') await github('PATCH', issue, { corpo: { state: 'closed', state_reason: 'completed' } });
         return ordem.acao;
     } catch (erro) {
