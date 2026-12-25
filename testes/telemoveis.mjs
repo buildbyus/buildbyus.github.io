@@ -59,11 +59,20 @@ const caminho = 'location.pathname';
 try {
     await t.abrir(`${site}/p/ana/jogo/`);
     await ate("document.querySelectorAll('.paginas.prontas > article').length", 4, 'as quatro páginas juntaram-se');
-    await t.avaliar("['touchstart', 'touchmove', 'touchend', 'touchcancel'].map(n => addEventListener(n, () => { window.toques = `${window.toques || ''} ${n}`; }, { passive: true })).length");
-    for (const destino of ['/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/']) { await t.dedo(0.85, 0.6, 0.15, 0.6); await ate(caminho, destino, `deslizar para a esquerda leva a ${destino}`); await espera(500); }
-    await t.dedo(0.15, 0.6, 0.85, 0.6);
-    await ate(caminho, '/p/rui/letra/', 'deslizar para a direita volta atrás');
-    await espera(500);
+    await t.avaliar("(window.toques = [], ['touchstart', 'touchend', 'touchcancel'].map(n => addEventListener(n, () => toques.push(n), { passive: true })).length)");
+    const PAGINAS = ['/p/ana/jogo/', '/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/'];
+    let n = 0;
+    for (const passo of [1, 1, 1, -1, -1, 1, -1, -1, 1, 1, 1, -1]) { // para a frente e para trás, acaba na terceira
+        n += passo;
+        for (let vez = 1; vez <= 3; vez++) {
+            await t.avaliar('toques.length = 0');
+            await (passo > 0 ? t.dedo(0.85, 0.6, 0.15, 0.6) : t.dedo(0.15, 0.6, 0.85, 0.6));
+            await espera(1500);
+            if (await t.avaliar('toques.length')) break;
+            console.log('--  o emulador perdeu um toque, repete'); // a página não chegou a saber dele
+        }
+        await ate(caminho, PAGINAS[n], `deslizar para a ${passo > 0 ? 'esquerda' : 'direita'} leva a ${PAGINAS[n]}`);
+    }
     await t.dedo(0.5, 0.8, 0.5, 0.3);
     await espera(1200);
     assert.ok(await t.avaliar('scrollY') > 50, 'deslizar para cima desce na página');
@@ -75,7 +84,7 @@ try {
     await t.abrir(`${site}/projects/`);
     await ate("document.querySelectorAll('.monte').length", 1, 'o monte aparece no menu');
 } catch (erro) {
-    console.log(await t.avaliar("JSON.stringify([window.toques, document.querySelector('.paginas')?.scrollLeft, innerWidth, innerHeight, scrollY])"));
+    console.log(await t.avaliar("JSON.stringify([window.toques, location.pathname, document.querySelector('.paginas')?.scrollLeft, innerWidth, innerHeight, scrollY])"));
     throw erro;
 } finally {
     await t.foto(`${qual}.png`).catch(erro => console.log(erro.message));
