@@ -47,6 +47,7 @@ export function transicao(mudar, antes, depois) {
     antes?.();
     document.documentElement.classList.add('a-arrumar');
     const t = document.startViewTransition(mudar);
+    t.ready.catch(() => {});
     t.finished.catch(() => {}).then(() => {
         document.documentElement.classList.remove('a-arrumar');
         depois?.();

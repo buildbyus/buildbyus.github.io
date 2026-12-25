@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import sharp from 'sharp';
-import { chaveProjeto, chaveVisitas, juntar } from '../gerador/comum.mjs';
+import { ausentes, chaveProjeto, chaveVisitas, juntar } from '../gerador/comum.mjs';
 import { gerar, tinta } from '../gerador/gerar.mjs';
 import { formasDe, grupoDe, hashtag, nomeEm } from '../gerador/hashtags.mjs';
 import { lerPessoa, slug } from '../gerador/ler.mjs';
@@ -166,6 +166,10 @@ test('o link principal diz se é o mesmo projeto', () => {
     assert.notEqual(chave('https://youtube.com/watch?v=1'), chave('https://youtube.com/watch?v=2'));
     for (const url of ['https://example.com', 'https://www.example.com/x', 'http://localhost:8080/', 'https://github.com/ana', 'https://github.com/ana/']) assert.equal(chave(url), null, url);
     assert.ok(chave('https://github.com/ana/jogo'));
+    for (const url of ['https://github.com/Ana/Jogo/', 'https://github.com/ana/jogo.git']) assert.equal(chave(url), chave('https://github.com/ana/jogo'), url);
+    assert.equal(chave('https://jogo.pt/?utm_source=whatsapp&fbclid=x'), chave('https://jogo.pt'));
+    assert.notEqual(chave('https://jogo.pt/?nivel=1'), chave('https://jogo.pt/?nivel=2'));
+    for (const url of ['https://youtu.be/abc?si=x', 'https://m.youtube.com/watch?feature=share&v=abc']) assert.equal(chave(url), chave('https://www.youtube.com/watch?v=abc'), url);
     assert.equal(chaveProjeto([]), null);
 });
 
@@ -202,4 +206,11 @@ test('menu e páginas de um projeto com duas páginas', async () => {
     assert.doesNotMatch(so, /separadores|class="paginas"/);
     const pessoa = await ler('people/rui/');
     assert.ok(pessoa.indexOf('/p/rui/som/') < pessoa.indexOf('/p/ana/jogo/'), 'na página de uma pessoa, a dela está à frente');
+});
+
+test('quem desaparece por engano não perde o lugar', () => {
+    const agora = '2026-03-01T10:00:00.000Z';
+    const estado = { projetos: { 'ana/jogo': { desde: '2026-01-01' }, 'rui/som': { desde: '2026-01-02' } }, ausentes: { 'eva/x': { desde: '2025-12-01', saiu: '2026-02-20T00:00:00.000Z' }, 'eva/velha': { desde: '2025-01-01', saiu: '2026-01-01T00:00:00.000Z' }, 'rui/voltou': { desde: '2025-12-02', saiu: '2026-02-28T00:00:00.000Z' } } };
+    assert.deepEqual(ausentes(estado, { 'rui/som': {}, 'rui/voltou': {} }, agora), { 'eva/x': estado.ausentes['eva/x'], 'ana/jogo': { desde: '2026-01-01', saiu: agora } });
+    assert.deepEqual(ausentes({ projetos: {} }, {}, agora), {});
 });

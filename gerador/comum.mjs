@@ -10,14 +10,35 @@ export function chaveVisitas(id) {
     return `buildbyus.github.io/${chave.length <= 64 ? chave : `${chave.slice(0, 50)}-${createHash('sha256').update(chave).digest('hex').slice(0, 12)}`}`;
 }
 
+const RASTO = /^(utm_\w+|fbclid|gclid|igshid|si|feature)$/i; // o que as apps juntam aos links quando se partilham
+
 /** O que identifica um projeto é o link principal, o do primeiro botão. Devolve null se não der para comparar. */
 export function chaveProjeto(links) {
     if (!links.length) return null;
     const url = new URL(links[0].url);
-    const casa = url.host.toLowerCase().replace(/^www\./, '');
+    const casa = url.host.toLowerCase().replace(/^www\./, '').replace(/\.(?=:|$)/, '');
     if (/(^|\.)(example\.(com|org|net)|localhost)(:\d+)?$/.test(casa)) return null; // o link que vem no modelo
-    if (casa === 'github.com' && /^\/[^/]*\/?$/.test(url.pathname)) return null; // o perfil de alguém não é um projeto
-    return casa + url.pathname.replace(/\/(index\.html?)?$/i, '') + url.search;
+    let caminho = url.pathname.replace(/\/(index\.html?)?$/i, '');
+    if (casa === 'github.com') {
+        if (!/^\/[^/]+\/[^/]/.test(caminho)) return null; // o perfil de alguém não é um projeto
+        caminho = caminho.toLowerCase().replace(/\.git$/, '');
+    }
+    for (const nome of [...url.searchParams.keys()]) if (RASTO.test(nome)) url.searchParams.delete(nome);
+    if (casa === 'youtu.be') return `youtube.com/watch?v=${caminho.slice(1)}`;
+    if (/^(m\.)?youtube\.com$/.test(casa) && url.searchParams.get('v')) return `youtube.com/watch?v=${url.searchParams.get('v')}`;
+    const procura = url.searchParams.toString();
+    return casa + caminho + (procura && `?${procura}`);
+}
+
+/**
+ * As páginas que desapareceram, e quando tinham sido publicadas. Quem volta em menos de 30 dias não perde o lugar:
+ * basta uma vírgula fora do sítio para uma página sair do site durante uns minutos.
+ */
+export function ausentes(estado, projetos, agora) {
+    const limite = new Date(Date.parse(agora) - 30 * 86_400_000).toISOString();
+    const antigas = Object.entries(estado.ausentes || {}).filter(([, x]) => x.saiu > limite);
+    const novas = Object.entries(estado.projetos).map(([id, { desde }]) => [id, { desde, saiu: agora }]);
+    return Object.fromEntries([...antigas, ...novas].filter(([id]) => !Object.hasOwn(projetos, id)));
 }
 
 /**

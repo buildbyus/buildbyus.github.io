@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { lerPessoa } from './ler.mjs';
-import { chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
+import { ausentes, chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
 
 const ORGANIZACAO = 'buildbyus';
 const executar = promisify(execFile);
@@ -54,7 +54,7 @@ if (mudou) {
         for (const projeto of (await lerPessoa(`repos/${nome}`, nome)).projetos) {
             const id = `${nome.toLowerCase()}/${projeto.slug}`;
             const antes = estado.projetos[id];
-            const agora = projetos[id] = { desde: antes?.desde || hoje, visitas: antes?.visitas || 0, aberturas: antes?.aberturas || 0, downloads: antes?.downloads ?? null };
+            const agora = projetos[id] = { desde: antes?.desde || estado.ausentes?.[id]?.desde || hoje, visitas: antes?.visitas || 0, aberturas: antes?.aberturas || 0, downloads: antes?.downloads ?? null };
             if (!projeto.repositorio) agora.downloads = null;
             if (tudo || !antes) {
                 if (projeto.repositorio) agora.downloads = await downloads(projeto.repositorio, agora.downloads);
@@ -63,7 +63,7 @@ if (mudou) {
             }
         }
     }
-    await writeFile('dados/estado.json', `${JSON.stringify({ repos, projetos }, null, 2)}\n`);
+    await writeFile('dados/estado.json', `${JSON.stringify({ repos, projetos, ausentes: ausentes(estado, projetos, hoje) }, null, 2)}\n`);
 }
 
 /** Soma dos downloads dos ficheiros anexados às releases. null se não houver nenhum. */
