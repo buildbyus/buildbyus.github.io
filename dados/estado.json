@@ -4,7 +4,7 @@
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
-    "Apmds": "2026-12-25T14:49:20Z"
+    "Apmds": "2026-12-25T15:08:17Z"
   },
   "projetos": {
     "goncalo-floro/easy-templates": {
@@ -31,13 +31,25 @@
       "nome": "AVONET Explorer",
       "chave": "ivan-horoshko.github.io/AVONET_Explorer"
     },
-    "apmds/my-project": {
+    "apmds/operation-spin": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 1,
+      "visitas": 2,
       "aberturas": 1,
       "downloads": 9,
       "nome": "Operation Spin",
-      "chave": "apmds.itch.io/operation-spin"
+      "chave": "apmds.itch.io/operation-spin",
+      "contador": "apmds/my-project",
+      "antigos": [
+        "apmds/my-project"
+      ]
+    },
+    "apmds/tpj": {
+      "desde": "2026-12-25T15:15:48.173Z",
+      "visitas": 0,
+      "aberturas": 0,
+      "downloads": null,
+      "nome": "Hidey Pew Pew",
+      "chave": null
     }
   },
   "ausentes": {}
