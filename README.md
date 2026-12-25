@@ -82,6 +82,14 @@ Nas definições do repositório, em **Pages**, a opção **Source** tem de esta
 
 As visitas são contadas pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um serviço externo gratuito, uma por sessão. É fácil inflacioná-las, por isso são só uma indicação. Os downloads são os dos ficheiros anexados às releases do GitHub.
 
+O agendamento do GitHub falha muito, por isso quem dá a ordem de 10 em 10 minutos é o [cron-job.org](https://console.cron-job.org), com um `POST` para:
+
+- **URL:** `https://api.github.com/repos/buildbyus/buildbyus.github.io/actions/workflows/publicar.yml/dispatches`
+- **Cabeçalhos:** `Authorization: Bearer <chave>` e `Accept: application/vnd.github+json`
+- **Corpo:** `{"ref":"main","inputs":{"so_mudancas":"true"}}`
+
+A chave é só para isto: apenas o repositório `buildbyus.github.io` e apenas **Actions** em **Read and write**. Dura um ano. Não uses aqui a `GESTAO_TOKEN`.
+
 ## Segurança
 
 O conteúdo das pessoas nunca corre como código: o texto é escapado, só passam links `http` e `https`, e as imagens são todas refeitas. Os problemas encontrados aparecem em https://buildbyus.github.io/notices/
