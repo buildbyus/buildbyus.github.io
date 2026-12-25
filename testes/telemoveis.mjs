@@ -19,7 +19,7 @@ async function android() {
         nome: `Android ${(await aparelho.shell('getprop ro.build.version.release')).toString().trim()}`,
         abrir: url => p.goto(url), avaliar: js => p.evaluate(js),
         // O dedo é do próprio Android, não do browser.
-        dedo: async (x1, y1, x2, y2, ms = 180) => { await aparelho.shell(`input swipe ${[x1 * largura, y1 * altura, x2 * largura, y2 * altura].map(Math.round).join(' ')} ${ms}`); },
+        dedo: async (x1, y1, x2, y2) => { await aparelho.shell(`input swipe ${[x1 * largura, y1 * altura, x2 * largura, y2 * altura].map(Math.round).join(' ')} 180`); },
         foto: async f => { await writeFile(f, await aparelho.screenshot()); },
         fechar: () => aparelho.close()
     };
@@ -60,14 +60,6 @@ try {
     await t.abrir(`${site}/p/ana/jogo/`);
     await ate("document.querySelectorAll('.paginas.prontas > article').length", 4, 'as quatro páginas juntaram-se');
     await t.avaliar("['touchstart', 'touchmove', 'touchend', 'touchcancel'].map(n => addEventListener(n, () => { window.toques = `${window.toques || ''} ${n}`; }, { passive: true })).length");
-    // TEMP
-    if (qual === 'android') for (const ms of [180, 180, 400, 800, 180]) {
-        await t.abrir(`${site}/p/ana/jogo/`); await espera(2500);
-        await t.avaliar("(() => { window.r = []; const z = performance.now(), n = () => Math.round(performance.now() - z); for (const e of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(e, v => r.push([n(), e.slice(5), Math.round(v.changedTouches[0].clientX), Math.round(v.changedTouches[0].clientY)].join(' ')), { passive: true }); document.querySelector('.paginas').addEventListener('scroll', v => r.push(n() + ' s ' + Math.round(v.target.scrollLeft))); })()");
-        await t.dedo(0.85, 0.6, 0.15, 0.6, ms); await espera(2500);
-        console.log('RASTO', ms, await t.avaliar("JSON.stringify([location.pathname, r, matchMedia('(prefers-reduced-motion: reduce)').matches])"));
-    }
-    await t.abrir(`${site}/p/ana/jogo/`); await espera(2500);
     for (const destino of ['/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/']) { await t.dedo(0.85, 0.6, 0.15, 0.6); await ate(caminho, destino, `deslizar para a esquerda leva a ${destino}`); await espera(500); }
     await t.dedo(0.15, 0.6, 0.85, 0.6);
     await ate(caminho, '/p/rui/letra/', 'deslizar para a direita volta atrás');
@@ -87,8 +79,5 @@ try {
     throw erro;
 } finally {
     await t.foto(`${qual}.png`).catch(erro => console.log(erro.message));
-    // TEMP
-    const { default: sharp } = await import('sharp');
-    console.log(`FOTO${(await sharp(`${qual}.png`).resize(360).jpeg({ quality: 50 }).toBuffer()).toString('base64')}FIM`);
     await t.fechar();
 }
