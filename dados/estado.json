@@ -1,5 +1,5 @@
 {
-  "completo": "2026-12-25T14:31:20.638Z",
+  "completo": "2026-12-25T14:49:00.506Z",
   "repos": {
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -33,8 +33,8 @@
     },
     "apmds/my-project": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 0,
-      "aberturas": 0,
+      "visitas": 1,
+      "aberturas": 1,
       "downloads": 9,
       "nome": "Operation Spin",
       "chave": "apmds.itch.io/operation-spin"
