@@ -15,6 +15,10 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: [34, 36] # Android 14, com um Chrome mais antigo, e Android 16
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +32,9 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.versao }}
+          cores: 4
+          ram-size: 4096M
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -38,7 +44,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: android
+          name: android-${{ matrix.versao }}
           path: android.png
           if-no-files-found: ignore
 
