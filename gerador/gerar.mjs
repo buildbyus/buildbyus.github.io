@@ -248,6 +248,13 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
         const comuns = g => g.tags.filter(tag => p.tags.includes(tag)).length;
         return recentes.filter(g => g !== p.projeto).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
     };
+    // Em cima, as pessoas; por baixo, as páginas da pessoa que se está a ver, se alguma tiver mais do que uma.
+    const separadores = (p, irmas) => {
+        const donos = [...new Set(irmas.map(x => x.dono))];
+        const deCada = dono => irmas.filter(x => x.dono === dono);
+        return `<div class="barra">${donos.length > 1 ? `<nav class="separadores" ${rotulo('pessoas')}>${donos.map(dono => `<a href="${deCada(dono)[0].url}" data-dono="${e(dono)}"${dono === p.dono ? ' aria-current="true"' : ''}><img src="${foto(dono, 64)}" alt="" width="30" height="30"><span translate="no">${e(nomeDe({ github: dono }))}</span></a>`).join('')}</nav>` : ''}
+<nav class="folhas" ${rotulo('paginas_do_projeto', { n: irmas.length })}${donos.length === irmas.length ? ' hidden' : ''}>${donos.map(dono => `<div data-dono="${e(dono)}"${dono === p.dono ? '' : ' hidden'}>${deCada(dono).map(x => `<a href="${x.url}"${x === p ? ' aria-current="page"' : ''} translate="no">${e(x.nome)}</a>`).join('')}</div>`).join('')}</nav></div>`;
+    };
     for (const p of paginas) {
         const cartao = x => {
             const dentro = `${x.github ? `<img src="${foto(x.github, 96)}" alt="" width="44" height="44" loading="lazy">` : `<span class="cara" aria-hidden="true">${e([...x.nome][0].toUpperCase())}</span>`}<span><strong translate="no">${e(nomeDe(x))}</strong>${versoes(x.papel)}</span>`;
@@ -258,7 +265,7 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
         await escrever(p.url, pagina({
             nome: p.nome, atual: 'projetos', caminho: p.url, descricao: primeiro(p.descricao) || `A project by ${nomeDe({ github: p.dono })}.`,
             imagem: p.capa ? `${p.url}partilha.jpg` : undefined, classe: 'pagina-projeto',
-            corpo: `${irmas.length > 1 ? `<nav class="separadores" ${rotulo('paginas_do_projeto', { n: irmas.length })}>${irmas.map(x => `<a href="${x.url}"${x === p ? ' aria-current="page"' : ''}><img src="${foto(x.dono, 64)}" alt="" width="30" height="30"><span translate="no">${e(nomeDe({ github: x.dono }))}</span></a>`).join('')}</nav>
+            corpo: `${irmas.length > 1 ? `${separadores(p, irmas)}
 <div class="paginas">` : ''}<article class="atual letra-${p.letra}" style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.id))}" data-caminho="${p.url}">
 <header class="retalho frente padrao-${p.padrao}${p.capa ? '' : ' sem-capa'}">
 <div class="apresentacao"><h1 translate="no">${e(p.nome)}</h1>

@@ -164,7 +164,8 @@ test('o link principal diz se é o mesmo projeto', () => {
     for (const url of ['http://www.jogo.pt', 'https://JOGO.pt/', 'https://jogo.pt/index.html', 'https://jogo.pt/#topo']) assert.equal(chave(url), chave('https://jogo.pt/'), url);
     assert.notEqual(chave('https://jogo.pt/a'), chave('https://jogo.pt/b'));
     assert.notEqual(chave('https://youtube.com/watch?v=1'), chave('https://youtube.com/watch?v=2'));
-    for (const url of ['https://example.com', 'https://www.example.com/x', 'http://localhost:8080/']) assert.equal(chave(url), null, url);
+    for (const url of ['https://example.com', 'https://www.example.com/x', 'http://localhost:8080/', 'https://github.com/ana', 'https://github.com/ana/']) assert.equal(chave(url), null, url);
+    assert.ok(chave('https://github.com/ana/jogo'));
     assert.equal(chaveProjeto([]), null);
 });
 
@@ -174,9 +175,9 @@ test('páginas do mesmo projeto ficam juntas, pela ordem em que foram publicadas
     const [ana, rui, eva, outro, semLink] = [p('ana', '2026-02-02T10:00:00Z', 'https://jogo.pt', codigo), p('rui', '2026-02-01', 'http://jogo.pt/', { ...codigo, repositorio: 'Ana/Jogo' }), p('eva', '2026-02-02T09:00:00Z', 'https://jogo.pt', { downloads: 3, repositorio: 'eva/x', pessoas: [{ github: 'eva' }, { github: 'Ana' }] }), p('rui', '2026-02-05', 'https://jogo.pt'), p('ana', '2026-01-01')];
     const juntos = juntar([ana, rui, eva, outro, semLink]);
     const jogo = juntos.find(g => g.paginas.length > 1);
-    assert.deepEqual(jogo.paginas, [rui, eva, ana]);
-    assert.equal(juntos.length, 3, 'a segunda página da mesma pessoa e a que não tem link ficam sozinhas');
-    assert.equal(jogo.visitas, 6);
+    assert.deepEqual(jogo.paginas, [rui, outro, eva, ana], 'as duas do rui ficam seguidas');
+    assert.equal(juntos.length, 2, 'a que não tem link fica sozinha');
+    assert.equal(jogo.visitas, 8);
     assert.equal(jogo.downloads, 8, 'o mesmo código só conta uma vez');
     assert.deepEqual(jogo.pessoas.map(x => x.github), ['rui', 'eva', 'Ana']);
 });
@@ -196,7 +197,7 @@ test('menu e páginas de um projeto com duas páginas', async () => {
     assert.equal(menu.match(/class="monte/g).length, 1);
     assert.ok(menu.indexOf('/p/ana/jogo/') < menu.indexOf('/p/rui/som/'));
     assert.match(menu, /data-visitas="buildbyus\.github\.io\/ana\.jogo buildbyus\.github\.io\/rui\.som" data-n="3 4"[^>]*>7 visits/);
-    assert.match(rui, /<a href="\/p\/rui\/som\/" aria-current="page">/);
+    assert.match(rui, /<a href="\/p\/rui\/som\/" aria-current="page"/);
     assert.match(rui, /class="numeros">[^]*?4 visits/, 'na página, só as visitas dela');
     assert.doesNotMatch(so, /separadores|class="paginas"/);
     const pessoa = await ler('people/rui/');

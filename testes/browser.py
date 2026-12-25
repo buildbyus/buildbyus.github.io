@@ -1,4 +1,4 @@
-"""Usa o site como uma pessoa, com um projeto que tem três páginas. Uso: python testes/browser.py [chromium firefox webkit]"""
+"""Usa o site como uma pessoa, com um projeto que tem quatro páginas. Uso: python testes/browser.py [chromium firefox webkit]"""
 import json
 import os
 import re
@@ -10,7 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://buildbyus.github.io"
-PAGINAS = [("ana", "jogo", "Reino", ["jogo"], 5), ("rui", "som", "Banda sonora", ["música"], 3), ("eva", "arte", "Desenhos", ["arte"], 2)]
+PAGINAS = [("ana", "jogo", "Reino", ["jogo"], 5), ("rui", "som", "Banda sonora", ["música"], 3), ("eva", "arte", "Desenhos", ["arte"], 2), ("rui", "letra", "As letras", ["escrita"], 1)]
+# O rui tem duas páginas: ficam seguidas, antes da eva, apesar de a segunda ser a mais nova.
 FRENTE = ".monte > .projeto:first-child > a"
 
 
@@ -24,7 +25,7 @@ def criar(pasta):
         with open(os.path.join(sitio, "page.md"), "w", encoding="utf-8") as f:
             f.write("Uma linha de texto.\n\n" * (4 + 12 * i))
         projetos[f"{dono}/{slug}"] = {"desde": f"2026-01-0{i + 1}", "visitas": visitas, "aberturas": 0, "downloads": None}
-    for nome, dados in (("aprovados.json", {"pessoas": [p[0] for p in PAGINAS]}), ("estado.json", {"repos": {}, "projetos": projetos})):
+    for nome, dados in (("aprovados.json", {"pessoas": sorted({p[0] for p in PAGINAS})}), ("estado.json", {"repos": {}, "projetos": projetos})):
         with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
             json.dump(dados, f)
     codigo = "const { gerar } = await import('./gerador/gerar.mjs'); const p = process.argv[1]; await gerar({ repos: p + '/repos', saida: p + '/site', aprovados: p + '/aprovados.json', estado: p + '/estado.json' });"
@@ -55,28 +56,30 @@ def experimentar(playwright, nome, site):
         p.on("pageerror", lambda erro: erros.append(str(erro)))
         p.goto(SITE + "/projects/")
         expect(p.locator(".monte")).to_have_count(1)
-        expect(p.locator(".etiqueta")).to_have_text("3 páginas")
+        expect(p.locator(".etiqueta")).to_have_text("4 páginas")
         expect(p.locator(FRENTE)).to_have_attribute("href", "/p/ana/jogo/")
-        expect(p.locator(FRENTE + " .contas")).to_contain_text("10 visitas")
+        expect(p.locator(FRENTE + " .contas")).to_contain_text("11 visitas")
         p.locator("[name=q]").fill("banda")
         expect(p.locator(FRENTE)).to_have_attribute("href", "/p/rui/som/")
         p.locator("[name=q]").fill("")
         expect(p.locator(FRENTE)).to_have_attribute("href", "/p/ana/jogo/")
         p.locator(FRENTE).click()
-        expect(p.locator(".paginas.prontas > article")).to_have_count(3)
+        expect(p.locator(".paginas.prontas > article")).to_have_count(4)
         contados.clear()
         p.locator(".separadores a").nth(1).click()
         expect(p).to_have_url(SITE + "/p/rui/som/")
         expect(p.locator("article.atual h1")).to_have_text("Banda sonora")
         # Deslizar: o browser encosta sempre à página mais perto.
-        p.evaluate("document.querySelector('.paginas').scrollBy({ left: innerWidth * .8, behavior: 'smooth' })")
-        expect(p).to_have_url(SITE + "/p/eva/arte/")
+        for destino, dono in (("/p/rui/letra/", "rui"), ("/p/eva/arte/", "eva")):
+            p.evaluate("document.querySelector('.paginas').scrollBy({ left: document.querySelector('.paginas').clientWidth * .8, behavior: 'smooth' })")
+            expect(p).to_have_url(SITE + destino)
+            expect(p.locator(".separadores [aria-current]")).to_have_text(dono)
         expect(p.locator(".separadores [aria-current]")).to_have_text("eva")
         p.wait_for_timeout(300)
         caixa = p.locator("article.atual").bounding_box()
         fila = p.locator(".paginas").bounding_box()
         assert abs(caixa["x"] - fila["x"]) < 2 and abs(caixa["height"] - fila["height"]) < 2, (caixa, fila)
-        assert contados == ["rui.som", "eva.arte"], contados
+        assert contados == ["rui.som", "rui.letra", "eva.arte"], contados
         p.locator("article.atual .coracao").click()
         p.go_back()
         expect(p).to_have_url(re.compile("/projects/"))

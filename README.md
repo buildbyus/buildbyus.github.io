@@ -30,7 +30,7 @@ Edita o [`aprovados.json`](aprovados.json):
 
 ## Várias páginas do mesmo projeto
 
-Se pessoas diferentes publicarem o mesmo projeto, ficam num monte: um quadradinho, com todas as páginas lá dentro. São o mesmo projeto quando têm o mesmo **link principal**, que é o do primeiro botão. À frente fica a que foi publicada primeiro.
+Se houver mais do que uma página do mesmo projeto, da mesma pessoa ou de pessoas diferentes, ficam num monte: um quadradinho, com todas as páginas lá dentro. São o mesmo projeto quando têm o mesmo **link principal**, que é o do primeiro botão. À frente fica a que foi publicada primeiro. A deslizar, passa-se por todas as de uma pessoa antes das da seguinte.
 
 Se alguém se juntar a um projeto que não é seu, esconde a página dele como em cima.
 

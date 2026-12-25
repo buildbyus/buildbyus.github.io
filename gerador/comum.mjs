@@ -16,22 +16,28 @@ export function chaveProjeto(links) {
     const url = new URL(links[0].url);
     const casa = url.host.toLowerCase().replace(/^www\./, '');
     if (/(^|\.)(example\.(com|org|net)|localhost)(:\d+)?$/.test(casa)) return null; // o link que vem no modelo
+    if (casa === 'github.com' && /^\/[^/]*\/?$/.test(url.pathname)) return null; // o perfil de alguém não é um projeto
     return casa + url.pathname.replace(/\/(index\.html?)?$/i, '') + url.search;
 }
 
-/** Junta as páginas que pessoas diferentes fizeram do mesmo projeto. Fica à frente a que foi publicada primeiro. */
+/**
+ * Junta as páginas do mesmo projeto. Fica à frente a que foi publicada primeiro.
+ * As da mesma pessoa ficam seguidas, e as pessoas pela ordem em que chegaram.
+ */
 export function juntar(paginas) {
     const porChave = new Map(), projetos = [];
     const ordem = [...paginas].sort((a, b) => a.desde.localeCompare(b.desde)); // com o mesmo dia, fica a ordem do aprovados.json
     for (const p of ordem) {
         const chave = chaveProjeto(p.links);
         const igual = chave && porChave.get(chave);
-        if (igual && !igual.paginas.some(x => x.dono === p.dono)) { igual.paginas.push(p); p.projeto = igual; continue; }
+        if (igual) { igual.paginas.push(p); p.projeto = igual; continue; }
         p.projeto = { paginas: [p] };
         projetos.push(p.projeto);
-        if (chave && !igual) porChave.set(chave, p.projeto);
+        if (chave) porChave.set(chave, p.projeto);
     }
     for (const g of projetos) {
+        const chegada = [...new Set(g.paginas.map(p => p.dono))];
+        g.paginas.sort((a, b) => chegada.indexOf(a.dono) - chegada.indexOf(b.dono));
         g.visitas = g.paginas.reduce((soma, p) => soma + p.visitas, 0);
         // Duas páginas com o mesmo código têm os mesmos downloads: só contam uma vez.
         const porRepo = new Map(g.paginas.filter(p => p.downloads !== null).map(p => [p.repositorio?.toLowerCase(), p.downloads]));
