@@ -2,6 +2,8 @@
 //   /aprovar            cria o repo de quem pediu, convida-a e mostra-a no site
 //   /aprovar @maria     o mesmo, para outra pessoa
 //   /convite @maria     diz se já aceitou o convite e, se não, envia-lhe um novo
+//   /esconder maria/jogo   tira uma página do site; numa denúncia chega /esconder
+//   /mostrar maria/jogo    volta a pô-la
 //   /remover @maria     tira-a do site e tira-lhe o acesso (o repo não é apagado)
 // Só obedece a quem é administrador deste repositório.
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
@@ -32,14 +34,20 @@ async function github(metodo, caminho, { chave = process.env.GITHUB_TOKEN, corpo
 }
 
 export function lerOrdem(texto) {
+    // Aceita maria/jogo, @maria/jogo ou o link da página.
+    const p = /^\s*\/(esconder|hide|mostrar|show)(?:\s+(\S+))?\s*$/im.exec(texto || '');
+    if (p) {
+        const pagina = p[2]?.toLowerCase().replace(/^https:\/\/buildbyus\.github\.io\/p\//, '').replace(/^@|[/?#]+$/g, '') || null;
+        return { acao: /^[eh]/i.test(p[1]) ? 'esconder' : 'mostrar', pagina, invalido: Boolean(pagina) && !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(pagina) };
+    }
     const m = /^\s*\/(aprovar|approve|remover|remove|convite|invite)(?:\s+(@?[\w-]+))?\s*$/im.exec(texto || '');
     if (!m) return null;
     return { acao: /^a/i.test(m[1]) ? 'aprovar' : /^r/i.test(m[1]) ? 'remover' : 'convite', nome: m[2] ? nomeGithub(m[2]) : null, invalido: Boolean(m[2]) && !nomeGithub(m[2]) };
 }
 
-async function mudarAprovados(mudar) {
+async function mudarAprovados(mudar, campo = 'pessoas') {
     const dados = JSON.parse(await readFile('aprovados.json', 'utf8'));
-    dados.pessoas = mudar(Array.isArray(dados.pessoas) ? dados.pessoas : []);
+    dados[campo] = mudar(Array.isArray(dados[campo]) ? dados[campo] : []);
     // O mesmo aspeto do ficheiro escrito à mão: uma lista por linha.
     await writeFile('aprovados.json', `{\n${Object.entries(dados).map(([k, v]) => `  ${JSON.stringify(k)}: ${Array.isArray(v) ? `[${v.map(x => JSON.stringify(x)).join(', ')}]` : JSON.stringify(v)}`).join(',\n')}\n}\n`);
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'mudou=true\n');
@@ -138,7 +146,28 @@ async function remover(nome, chave) {
     return `\`${certo}\` saiu do site e deixou de ter acesso. O repositório continua em https://github.com/${ORGANIZACAO}/${certo}. Se quiseres mesmo apagá-lo, é nas definições dele.`;
 }
 
-export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quemEscreveu, texto, chave }) {
+/** Esconde uma página, ou volta a mostrá-la. O repositório da pessoa não muda. */
+async function mudarPagina(acao, pedida, denuncia) {
+    const { projetos } = JSON.parse(await readFile('dados/estado.json', 'utf8'));
+    const escondidas = JSON.parse(await readFile('aprovados.json', 'utf8')).projetos_bloqueados || [];
+    // Numa denúncia, a página é a que lá vem escrita.
+    const id = pedida || [...(denuncia || '').toLowerCase().matchAll(/[a-z0-9-]+\/[a-z0-9-]+/g)].map(m => m[0]).find(x => Object.hasOwn(projetos, x) || escondidas.includes(x));
+    if (!id) throw new Aviso(`Diz qual é a página, por exemplo \`/${acao} maria/nome-da-pasta\`. Também podes colar o link dela.`);
+    const nomes = [id, ...(projetos[id]?.antigos || [])];
+    const estava = escondidas.filter(x => nomes.includes(x.toLowerCase()));
+    const url = `https://buildbyus.github.io/p/${id}/`;
+    if (acao === 'esconder') {
+        if (!Object.hasOwn(projetos, id)) throw new Aviso(`Não há nenhuma página \`${id}\` no site. O nome é o que aparece no link, depois de \`/p/\`.`);
+        if (estava.length) return `\`${id}\` já estava escondida.`;
+        await mudarAprovados(lista => [...lista, id], 'projetos_bloqueados');
+        return `\`${id}\` sai do site dentro de um ou dois minutos. O que a pessoa fez continua no repositório dela, e ela não recebe nenhum aviso.\n\nPara a voltar a mostrar: \`/mostrar ${id}\``;
+    }
+    if (!estava.length) throw new Aviso(`\`${id}\` não está escondida.`);
+    await mudarAprovados(lista => lista.filter(x => !estava.includes(x)), 'projetos_bloqueados');
+    return `\`${id}\` volta a aparecer dentro de um ou dois minutos: ${url}`;
+}
+
+export async function tratar({ evento, acao, numero, corpoDoPedido, autorDoPedido, titulo, quemEscreveu, texto, chave }) {
     const issue = `repos/${PRINCIPAL}/issues/${numero}`;
     const responder = corpo => github('POST', `${issue}/comments`, { corpo: { body: corpo } });
 
@@ -156,6 +185,11 @@ export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quem
     if (estado !== 200 || dados.permission !== 'admin') { console.log(`${quemEscreveu} não é administrador.`); return 'sem permissão'; }
 
     try {
+        if ('pagina' in ordem) {
+            if (ordem.invalido) throw new Aviso(`Não percebi qual é a página. Escreve, por exemplo, \`/${ordem.acao} maria/nome-da-pasta\`.`);
+            await responder(await mudarPagina(ordem.acao, ordem.pagina, corpoDoPedido));
+            return ordem.acao;
+        }
         if (!chave) throw new Aviso('Falta a chave `GESTAO_TOKEN` nos segredos deste repositório. Os passos estão [aqui](https://github.com/buildbyus/buildbyus.github.io/blob/main/MANUTENCAO.md#a-chave-das-aprovações).');
         if (ordem.invalido || (ordem.acao === 'remover' && !ordem.nome)) throw new Aviso('Escreve o nome no GitHub, por exemplo `/remover @maria`.');
         const nome = ordem.nome || autorDoPedido;
@@ -173,7 +207,7 @@ export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quem
 if (process.env.GITHUB_EVENT_PATH && process.argv[1]?.endsWith('gerir.mjs')) {
     const e = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
     console.log(await tratar({
-        evento: process.env.GITHUB_EVENT_NAME, acao: e.action, numero: e.issue.number, titulo: e.issue.title, autorDoPedido: e.issue.user.login,
+        evento: process.env.GITHUB_EVENT_NAME, acao: e.action, numero: e.issue.number, titulo: e.issue.title, corpoDoPedido: e.issue.body, autorDoPedido: e.issue.user.login,
         quemEscreveu: e.sender.login, texto: e.comment?.body, chave: process.env.GESTAO_TOKEN
     }));
 }

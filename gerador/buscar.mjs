@@ -5,11 +5,10 @@ import { execFile } from 'node:child_process';
 import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { lerPessoa } from './ler.mjs';
-import { ausentes, chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
+import { chaveProjeto, chaveVisitas, continuar, CONTADOR, lerAprovados } from './comum.mjs';
 
 const ORGANIZACAO = 'buildbyus';
 const executar = promisify(execFile);
-const tudo = process.argv.includes('--tudo');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 async function github(caminho) {
@@ -22,6 +21,9 @@ async function github(caminho) {
 
 const { pessoas } = await lerAprovados();
 const estado = JSON.parse(await readFile('dados/estado.json', 'utf8'));
+const agora = new Date().toISOString(); // com a hora, para se saber quem publicou primeiro
+// O agendamento diário do GitHub às vezes não corre: ao fim de um dia, a primeira verificação atualiza tudo.
+const tudo = process.argv.includes('--tudo') || !(Date.parse(agora) - Date.parse(estado.completo) < 86_400_000);
 
 const publicos = new Map();
 for (let pagina = 1; ; pagina++) {
@@ -48,22 +50,23 @@ if (mudou) {
         await executar('git', ['-c', 'core.symlinks=false', 'clone', '--quiet', '--depth', '1', `https://github.com/${ORGANIZACAO}/${nome}.git`, `repos/${nome}`], { timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } });
     }
 
-    const hoje = new Date().toISOString(); // com a hora, para se saber quem publicou primeiro
-    const projetos = {};
+    const lidos = [];
     for (const nome of Object.keys(repos)) {
         for (const projeto of (await lerPessoa(`repos/${nome}`, nome)).projetos) {
-            const id = `${nome.toLowerCase()}/${projeto.slug}`;
-            const antes = estado.projetos[id];
-            const agora = projetos[id] = { desde: antes?.desde || estado.ausentes?.[id]?.desde || hoje, visitas: antes?.visitas || 0, aberturas: antes?.aberturas || 0, downloads: antes?.downloads ?? null };
-            if (!projeto.repositorio) agora.downloads = null;
-            if (tudo || !antes) {
-                if (projeto.repositorio) agora.downloads = await downloads(projeto.repositorio, agora.downloads);
-                agora.visitas = await visitas(id, agora.visitas);
-                if (projeto.links.length) agora.aberturas = await visitas(`${id}.open`, agora.aberturas);
-            }
+            lidos.push({ id: `${nome.toLowerCase()}/${projeto.slug}`, nome: projeto.nome, chave: chaveProjeto(projeto.links), projeto });
         }
     }
-    await writeFile('dados/estado.json', `${JSON.stringify({ repos, projetos, ausentes: ausentes(estado, projetos, hoje) }, null, 2)}\n`);
+    const { projetos, ausentes } = continuar(estado, lidos, agora);
+    for (const { id, projeto } of lidos) {
+        const p = projetos[id];
+        if (!projeto.repositorio) p.downloads = null;
+        if (!tudo && estado.projetos[id]) continue;
+        const contador = p.contador || id;
+        if (projeto.repositorio) p.downloads = await downloads(projeto.repositorio, p.downloads);
+        p.visitas = await contagem(contador, p.visitas);
+        if (projeto.links.length) p.aberturas = await contagem(`${contador}.open`, p.aberturas);
+    }
+    await writeFile('dados/estado.json', `${JSON.stringify({ completo: tudo ? agora : estado.completo, repos, projetos, ausentes }, null, 2)}\n`);
 }
 
 /** Soma dos downloads dos ficheiros anexados às releases. null se não houver nenhum. */
@@ -82,11 +85,12 @@ async function downloads(repositorio, anterior) {
     }
 }
 
-async function visitas(id, anterior) {
+/** Se o contador falhar, ou recomeçar do zero, fica o número que já tínhamos. */
+async function contagem(id, anterior) {
     await espera(400); // o contador aceita 30 pedidos por cada 10 segundos
     try {
         const r = await fetch(`${CONTADOR}/get/${chaveVisitas(id)}`, { signal: AbortSignal.timeout(10_000) });
         const { value } = await r.json();
-        return r.ok && Number.isInteger(value) ? value : anterior;
+        return r.ok && Number.isInteger(value) ? Math.max(value, anterior) : anterior;
     } catch { return anterior; }
 }

@@ -16,6 +16,14 @@ const favoritos = {
     ler() { try { const l = JSON.parse(localStorage.getItem('favoritos')); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } },
     guardar(lista) { try { localStorage.setItem('favoritos', JSON.stringify(lista)); return true; } catch { return false; } }
 };
+/** Uma pasta que mudou de nome continua a ser favorita. */
+function atualizarFavoritos(zona) {
+    const lista = favoritos.ler();
+    const novos = new Map([...zona.querySelectorAll('[data-antigos]')].flatMap(b => b.dataset.antigos.split(' ').map(antigo => [antigo, b.dataset.favorito])));
+    if (lista.some(id => novos.has(id))) favoritos.guardar([...new Set(lista.map(id => novos.get(id) || id))]);
+}
+atualizarFavoritos(document);
+
 // ---------- um projeto com várias páginas é um monte, e a da frente é a primeira que lá está ----------
 const paginasDe = item => item.matches('.monte') ? [...item.querySelectorAll(':scope > .projeto')].sort((a, b) => a.dataset.ordem - b.dataset.ordem) : [item];
 const idDe = pagina => pagina.querySelector('[data-favorito]').dataset.favorito;
@@ -74,8 +82,9 @@ if (zona) {
     if (lista.length) {
         try {
             const pagina = new DOMParser().parseFromString(await (await fetch('/projects/')).text(), 'text/html');
+            atualizarFavoritos(pagina);
             // Um projeto com duas páginas favoritas aparece uma só vez.
-            const quadrados = [...new Set(lista.map(id => pagina.querySelector(`[data-favorito="${CSS.escape(id)}"]`)?.closest('li')).filter(Boolean))];
+            const quadrados = [...new Set(favoritos.ler().map(id => pagina.querySelector(`[data-favorito="${CSS.escape(id)}"]`)?.closest('li')).filter(Boolean))];
             if (quadrados.length) {
                 zona.querySelector('h2').textContent = traduzir('favoritos');
                 zona.querySelector('.manta').classList.add('os-meus');
@@ -223,14 +232,15 @@ const escrever = (chave, valor) => {
     for (const alvo of document.querySelectorAll(`[data-visitas~="${CSS.escape(chave)}"]`)) {
         // No menu, um projeto com várias páginas mostra a soma de todas.
         const n = alvo.dataset.n.split(' ');
-        n[alvo.dataset.visitas.split(' ').indexOf(chave)] = valor;
+        const i = alvo.dataset.visitas.split(' ').indexOf(chave);
+        n[i] = Math.max(valor, n[i]); // se o contador recomeçar do zero, fica o que já tínhamos
         alvo.dataset.n = n.join(' ');
         const total = n.reduce((soma, x) => soma + Number(x), 0);
         alvo.textContent = traduzir('visitas', { n: total });
         const quadrado = alvo.closest('[data-visitas-total]');
         if (quadrado) quadrado.dataset.visitasTotal = total;
     }
-    for (const alvo of document.querySelectorAll(`[data-aberturas="${CSS.escape(chave)}"]`)) alvo.textContent = traduzir(alvo.dataset.t, { n: valor });
+    for (const alvo of document.querySelectorAll(`[data-aberturas="${CSS.escape(chave)}"]`)) alvo.textContent = traduzir(alvo.dataset.t, { n: Math.max(valor, alvo.dataset.n) });
 };
 async function contador(acao, chave) {
     try {

@@ -25,6 +25,7 @@ def criar(pasta):
         with open(os.path.join(sitio, "page.md"), "w", encoding="utf-8") as f:
             f.write("Uma linha de texto.\n\n" * (4 + 12 * i))
         projetos[f"{dono}/{slug}"] = {"desde": f"2026-01-0{i + 1}", "visitas": visitas, "aberturas": 0, "downloads": None}
+    projetos["eva/arte"].update(contador="eva/desenhos", antigos=["eva/desenhos"])  # a eva mudou o nome da pasta
     for nome, dados in (("aprovados.json", {"pessoas": sorted({p[0] for p in PAGINAS})}), ("estado.json", {"repos": {}, "projetos": projetos})):
         with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
             json.dump(dados, f)
@@ -79,7 +80,7 @@ def experimentar(playwright, nome, site):
         caixa = p.locator("article.atual").bounding_box()
         fila = p.locator(".paginas").bounding_box()
         assert abs(caixa["x"] - fila["x"]) < 2 and abs(caixa["height"] - fila["height"]) < 2, (caixa, fila)
-        assert contados == ["rui.som", "rui.letra", "eva.arte"], contados
+        assert contados == ["rui.som", "rui.letra", "eva.desenhos"], contados
         p.locator("article.atual .coracao").click()
         p.go_back()
         expect(p).to_have_url(re.compile("/projects/"))
@@ -89,6 +90,21 @@ def experimentar(playwright, nome, site):
         for caminho in ("/", "/projects/", "/p/eva/arte/", "/people/eva/"):
             p.goto(SITE + caminho)
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), (caminho, largura)
+        # O endereço e o favorito de antes de a eva mudar o nome da pasta
+        p.goto(SITE + "/p/eva/desenhos/")
+        expect(p).to_have_url(SITE + "/p/eva/arte/")
+        p.evaluate("localStorage.setItem('favoritos', JSON.stringify(['eva/desenhos']))")
+        p.goto(SITE + "/")
+        expect(p.locator(".projeto > a[href='/p/eva/arte/']")).to_be_visible()
+        assert p.evaluate("localStorage.getItem('favoritos')") == '["eva/arte"]'
+        # Uma das páginas não vem: as outras continuam a deslizar e o nome dela é um link normal
+        contexto.route(SITE + "/p/rui/som/", lambda r: r.abort() if r.request.resource_type == "fetch" else responder(r))
+        p.goto(SITE + "/p/ana/jogo/")
+        expect(p.locator(".paginas.prontas > article")).to_have_count(3)
+        p.locator(".separadores a").nth(2).click()
+        expect(p).to_have_url(SITE + "/p/eva/arte/")
+        p.locator(".separadores a").nth(1).click()
+        expect(p.locator("article.atual h1")).to_have_text("Banda sonora")
         contexto.close()
     assert not erros, erros
     print(f"OK {nome} {browser.version}", flush=True)

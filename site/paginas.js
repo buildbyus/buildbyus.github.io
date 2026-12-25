@@ -7,23 +7,30 @@ export async function prepararPaginas({ aoMudar, aoJuntar }) {
     const barra = document.querySelector('.barra');
     const pessoas = [...barra.querySelectorAll('.separadores a')];
     const grupos = [...barra.querySelectorAll('.folhas > div')]; // as páginas de cada pessoa
-    const folhas = [...barra.querySelectorAll('.folhas a')]; // todas, pela ordem em que se desliza
+    let folhas = [...barra.querySelectorAll('.folhas a')]; // todas, pela ordem em que se desliza
     let atual = fila.firstElementChild;
 
-    // Sem alguma delas, os nomes em cima continuam a ser links normais.
-    const buscar = async ({ href }) => {
+    const buscar = async ({ href }, vez = 1) => {
         if (new URL(href).pathname === atual.dataset.caminho) return atual;
-        const r = await fetch(href, { signal: AbortSignal.timeout(8000) });
-        const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
-        const artigo = document.adoptNode(pagina.querySelector('article[data-caminho]'));
+        let pagina;
+        try {
+            const r = await fetch(href, { signal: AbortSignal.timeout(8000) });
+            if (r.ok) pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
+        } catch { /* sem rede, ou demorou demais */ }
+        const la = pagina?.querySelector('article[data-caminho]');
+        if (!la) return vez < 2 ? buscar({ href }, vez + 1) : null;
+        const artigo = document.adoptNode(la);
         artigo.dataset.titulo = pagina.title;
         window.idioma.aplicar(artigo);
         artigo.classList.remove('atual');
         artigo.inert = true;
         return artigo;
     };
-    let artigos;
-    try { artigos = await Promise.all(folhas.map(buscar)); } catch { return; }
+    let artigos = await Promise.all(folhas.map(f => buscar(f)));
+    // Uma que não venha fica de fora, e o nome dela em cima continua a ser um link normal.
+    folhas = folhas.filter((_, i) => artigos[i]);
+    artigos = artigos.filter(Boolean);
+    if (artigos.length < 2) return;
     atual.dataset.titulo = document.title;
 
     const passo = () => artigos[1].offsetLeft - artigos[0].offsetLeft;
@@ -78,10 +85,12 @@ export async function prepararPaginas({ aoMudar, aoJuntar }) {
         espera = setTimeout(parou, 130);
     }, { passive: true });
     // Carregar numa pessoa leva à primeira página dela.
-    for (const a of [...pessoas, ...folhas]) a.addEventListener('click', evento => {
+    for (const a of barra.querySelectorAll('a')) a.addEventListener('click', evento => {
         if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+        const n = folhas.findIndex(f => f.href === a.href);
+        if (n < 0) return;
         evento.preventDefault();
-        ir(folhas.findIndex(f => f.href === a.href));
+        ir(n);
     });
     const olho = new ResizeObserver(medir);
     for (const a of artigos) olho.observe(a);

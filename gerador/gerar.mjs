@@ -118,9 +118,10 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
         Object.assign(pessoa(pasta), { github: pasta, perfil: lida.perfil });
         for (const p of lida.projetos) {
             p.id = `${pasta.toLowerCase()}/${p.slug}`;
-            if (bloqueados.has(p.id)) continue;
+            const { desde = '', visitas = 0, aberturas = 0, downloads = null, contador = p.id, antigos = [] } = numeros[p.id] || {};
+            if ([p.id, ...antigos].some(id => bloqueados.has(id))) continue; // mudar o nome da pasta não a volta a mostrar
             p.url = `/p/${p.id}/`;
-            Object.assign(p, { visitas: 0, aberturas: 0, downloads: null, desde: '' }, numeros[p.id]);
+            Object.assign(p, { desde, visitas, aberturas, downloads, contador, antigos });
             p.pessoas = p.pessoas.filter(x => !naoMencionar.has((x.github || x.nome).toLowerCase()));
             paginas.push(p);
         }
@@ -174,12 +175,12 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     };
     const contas = x => {
         const suas = Array.isArray(x.paginas) ? x.paginas : [x]; // as de um projeto, ou só uma página
-        return `<span class="contas">${t('span', 'visitas', { n: x.visitas }, `data-visitas="${suas.map(p => e(chaveVisitas(p.id))).join(' ')}" data-n="${suas.map(p => p.visitas).join(' ')}"`)}${x.downloads === null ? '' : ` ${t('span', 'downloads', { n: x.downloads })}`}</span>`;
+        return `<span class="contas">${t('span', 'visitas', { n: x.visitas }, `data-visitas="${suas.map(p => e(chaveVisitas(p.contador))).join(' ')}" data-n="${suas.map(p => p.visitas).join(' ')}"`)}${x.downloads === null ? '' : ` ${t('span', 'downloads', { n: x.downloads })}`}</span>`;
     };
     // Quantas vezes se carregou no botão principal, que é o primeiro. Só aparece na página do projeto.
-    const chaveAbrir = p => e(chaveVisitas(`${p.id}.open`));
-    const aberturas = p => p.links.length ? t('span', p.tags.includes('game') ? 'jogado' : 'aberto', { n: p.aberturas }, `data-aberturas="${chaveAbrir(p)}"`) : '';
-    const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
+    const chaveAbrir = p => e(chaveVisitas(`${p.contador}.open`));
+    const aberturas = p => p.links.length ? t('span', p.tags.includes('game') ? 'jogado' : 'aberto', { n: p.aberturas }, `data-aberturas="${chaveAbrir(p)}" data-n="${p.aberturas}"`) : '';
+    const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}"${p.antigos.length ? ` data-antigos="${e(p.antigos.join(' '))}"` : ''} aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
     const doProjeto = (g, p) => `data-visitas-total="${g.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}"`;
     const folha = (g, p, etiqueta, atributos) => `<${etiqueta} class="retalho projeto letra-${p.letra}" style="${estilo(p)}" ${atributos} data-tags="${e(p.tags.join(' '))}" data-principal="${e(simples([p.nome, p.dono, nomeDe({ github: p.dono })].join(' ')))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
@@ -266,7 +267,7 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
             nome: p.nome, atual: 'projetos', caminho: p.url, descricao: primeiro(p.descricao) || `A project by ${nomeDe({ github: p.dono })}.`,
             imagem: p.capa ? `${p.url}partilha.jpg` : undefined, classe: 'pagina-projeto',
             corpo: `${irmas.length > 1 ? `${separadores(p, irmas)}
-<div class="paginas">` : ''}<article class="atual letra-${p.letra}" style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.id))}" data-caminho="${p.url}">
+<div class="paginas">` : ''}<article class="atual letra-${p.letra}" style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.contador))}" data-caminho="${p.url}">
 <header class="retalho frente padrao-${p.padrao}${p.capa ? '' : ' sem-capa'}">
 <div class="apresentacao"><h1 translate="no">${e(p.nome)}</h1>
 ${Object.keys(p.descricao).length ? `<p>${versoes(p.descricao)}</p>` : ''}
@@ -331,6 +332,7 @@ ${t('h2', 'p_regras')}${lista(['p_r1', 'p_r2', 'p_r3'])}
         corpo: `<div class="texto estreito">${t('h1', 'avisos')}${avisos.length ? `${t('p', 'avisos_texto')}<ul>${avisos.map(a => `<li><strong translate="no">${e(a.dono)}/${e(a.onde)}</strong>: ${versoes(a.mensagem)}</li>`).join('')}</ul>` : t('p', 'avisos_nada')}</div>`
     }));
     await escrever('/404.html', pagina({ titulo: 'nao_ha', caminho: '/404.html', descricao: 'This page does not exist.', corpo: `<div class="texto estreito">${t('h1', 'nao_ha')}${t('p', 'nao_ha_texto')}<p>${t('a', 'ver_todos', null, 'class="botao" href="/projects/"')}</p></div>` }));
+    for (const p of paginas) for (const antigo of p.antigos) await escrever(`/p/${antigo}/`, desvio(p.url)); // a pasta mudou de nome
     for (const [antigo, novo] of [['/projetos/', '/projects/'], ['/pessoas/', '/people/'], ['/participar/', '/join/'], ['/avisos/', '/notices/'], ...visiveis.map(x => [paginaDe(x.github).replace('people', 'pessoas'), paginaDe(x.github)])]) await escrever(antigo, desvio(novo));
     await writeFile(path.join(saida, '.nojekyll'), '');
     return { projetos, paginas, avisos };

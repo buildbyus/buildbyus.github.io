@@ -31,14 +31,38 @@ export function chaveProjeto(links) {
 }
 
 /**
- * As páginas que desapareceram, e quando tinham sido publicadas. Quem volta em menos de 30 dias não perde o lugar:
- * basta uma vírgula fora do sítio para uma página sair do site durante uns minutos.
+ * Liga as páginas de agora às que já se conheciam. lidos: [{ id, dono, nome, chave }], com a chave do link principal.
+ * - Quem volta em menos de 30 dias não perde o lugar: basta uma vírgula fora do sítio para uma página sair do site.
+ * - Se a pasta mudar de nome, a página nova fica com as visitas, o lugar e os favoritos da antiga, e o endereço antigo leva à nova.
  */
-export function ausentes(estado, projetos, agora) {
+export function continuar(estado, lidos, agora) {
     const limite = new Date(Date.parse(agora) - 30 * 86_400_000).toISOString();
-    const antigas = Object.entries(estado.ausentes || {}).filter(([, x]) => x.saiu > limite);
-    const novas = Object.entries(estado.projetos).map(([id, { desde }]) => [id, { desde, saiu: agora }]);
-    return Object.fromEntries([...antigas, ...novas].filter(([id]) => !Object.hasOwn(projetos, id)));
+    const ids = new Set(lidos.map(p => p.id));
+    const fora = Object.entries(estado.ausentes || {}).filter(([id, x]) => !ids.has(id) && x.saiu > limite);
+    const sairam = Object.entries(estado.projetos).filter(([id]) => !ids.has(id)).map(([id, x]) => [id, { ...x, saiu: agora }]);
+    const ausentes = new Map([...fora, ...sairam]);
+    const contadores = new Set([...Object.entries(estado.projetos), ...ausentes].map(([id, x]) => x.contador || id));
+
+    const mudouDeNome = p => {
+        const candidatas = [...ausentes].filter(([id]) => id.split('/')[0] === p.id.split('/')[0]).map(([id, x]) => ({ id, x, nome: x.nome === p.nome, link: Boolean(p.chave) && x.chave === p.chave }));
+        // Se desapareceu agora mesmo, chega o nome ou o link. Se já tinha saído antes, têm de ser os dois.
+        const certa = candidatas.find(c => c.nome && c.link) || candidatas.find(c => c.x.saiu === agora && c.nome) || candidatas.find(c => c.x.saiu === agora && c.link);
+        if (!certa) return null;
+        ausentes.delete(certa.id);
+        return { ...certa.x, contador: certa.x.contador || certa.id, antigos: [...(certa.x.antigos || []), certa.id] };
+    };
+    const projetos = {};
+    for (const p of lidos) {
+        const antes = estado.projetos[p.id] || (estado.ausentes?.[p.id]?.saiu > limite ? estado.ausentes[p.id] : null) || mudouDeNome(p);
+        // Um nome de pasta que já foi de outra página não pode continuar a contagem dela.
+        const contador = antes ? antes.contador || p.id : contadores.has(p.id) ? `${p.id}.${agora.replace(/\D/g, '').slice(0, 14)}` : p.id;
+        projetos[p.id] = {
+            desde: antes?.desde || agora, visitas: antes?.visitas || 0, aberturas: antes?.aberturas || 0, downloads: antes?.downloads ?? null,
+            nome: p.nome, chave: p.chave, ...(contador !== p.id && { contador }), ...(antes?.antigos?.length && { antigos: antes.antigos })
+        };
+    }
+    for (const x of Object.values(projetos)) if (x.antigos) x.antigos = [...new Set(x.antigos)].filter(id => !ids.has(id));
+    return { projetos, ausentes: Object.fromEntries(ausentes) };
 }
 
 /**

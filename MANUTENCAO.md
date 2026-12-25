@@ -49,6 +49,12 @@ Uma vez por dia, o site atualiza também os downloads e a cópia das visitas.
 
 Visitas e cliques no botão principal são contados pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um serviço gratuito, uma vez por sessão. É fácil inflacioná-los, por isso são só uma indicação. O botão principal é o primeiro da lista `links` do projeto. Os downloads são os das releases do GitHub.
 
+Os números nunca descem: se o serviço falhar ou recomeçar do zero, fica o último valor guardado em `dados/estado.json`.
+
+## Pastas que mudam de nome
+
+Se alguém mudar o nome de uma pasta, a página fica com as visitas, os favoritos e o lugar, e o link antigo leva ao novo. Para ser reconhecida, tem de manter o nome do projeto ou o link principal. Quem desaparece do site e volta em menos de 30 dias também não perde nada.
+
 ## Segurança
 
 O conteúdo das pessoas nunca corre como código: o texto é escapado, só passam links `http` e `https`, e as imagens são todas refeitas. Os problemas encontrados aparecem em https://buildbyus.github.io/notices/
@@ -63,5 +69,7 @@ npm run buscar
 npm run gerar
 npm test
 ```
+
+Para experimentar com o dedo, num Android e num iPhone emulados, corre **Telemóveis** no separador **Actions**.
 
 O site fica na pasta `publico/`. A letra é a [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), com licença OFL.

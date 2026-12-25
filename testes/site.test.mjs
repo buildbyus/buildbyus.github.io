@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import sharp from 'sharp';
-import { ausentes, chaveProjeto, chaveVisitas, juntar } from '../gerador/comum.mjs';
+import { chaveProjeto, chaveVisitas, continuar, juntar } from '../gerador/comum.mjs';
 import { gerar, tinta } from '../gerador/gerar.mjs';
 import { formasDe, grupoDe, hashtag, nomeEm } from '../gerador/hashtags.mjs';
 import { lerPessoa, slug } from '../gerador/ler.mjs';
@@ -208,9 +208,44 @@ test('menu e páginas de um projeto com duas páginas', async () => {
     assert.ok(pessoa.indexOf('/p/rui/som/') < pessoa.indexOf('/p/ana/jogo/'), 'na página de uma pessoa, a dela está à frente');
 });
 
-test('quem desaparece por engano não perde o lugar', () => {
-    const agora = '2026-03-01T10:00:00.000Z';
-    const estado = { projetos: { 'ana/jogo': { desde: '2026-01-01' }, 'rui/som': { desde: '2026-01-02' } }, ausentes: { 'eva/x': { desde: '2025-12-01', saiu: '2026-02-20T00:00:00.000Z' }, 'eva/velha': { desde: '2025-01-01', saiu: '2026-01-01T00:00:00.000Z' }, 'rui/voltou': { desde: '2025-12-02', saiu: '2026-02-28T00:00:00.000Z' } } };
-    assert.deepEqual(ausentes(estado, { 'rui/som': {}, 'rui/voltou': {} }, agora), { 'eva/x': estado.ausentes['eva/x'], 'ana/jogo': { desde: '2026-01-01', saiu: agora } });
-    assert.deepEqual(ausentes({ projetos: {} }, {}, agora), {});
+test('quem desaparece por engano, ou muda o nome da pasta, não perde nada', () => {
+    const agora = '2026-03-01T10:00:00.000Z', p = (id, nome, chave = null) => ({ id, nome, chave });
+    const jogo = { desde: '2026-01-01', visitas: 9, aberturas: 4, downloads: 2, nome: 'Jogo', chave: 'jogo.pt' };
+    const som = { desde: '2026-01-02', visitas: 5, aberturas: 0, downloads: null, nome: 'Som', chave: null };
+    const estado = { projetos: { 'ana/jogo': jogo, 'rui/som': som } };
+
+    let r = continuar(estado, [p('rui/som', 'Som')], agora);
+    assert.deepEqual(r.ausentes, { 'ana/jogo': { ...jogo, saiu: agora } });
+    const depois = continuar(r, [p('rui/som', 'Som'), p('ana/jogo', 'Jogo', 'jogo.pt')], '2026-03-20T10:00:00.000Z');
+    assert.deepEqual([depois.projetos['ana/jogo'], depois.ausentes], [jogo, {}]);
+    const tarde = continuar(r, [p('ana/jogo', 'Jogo', 'jogo.pt')], '2026-05-20T10:00:00.000Z');
+    assert.equal(tarde.projetos['ana/jogo'].desde, '2026-05-20T10:00:00.000Z', 'ao fim de 30 dias começa de novo');
+
+    // Mudou a pasta, e depois outra vez
+    r = continuar(estado, [p('ana/jogo-novo', 'Outro nome', 'jogo.pt'), p('rui/musica', 'Som')], agora);
+    assert.deepEqual(r.projetos['ana/jogo-novo'], { ...jogo, nome: 'Outro nome', contador: 'ana/jogo', antigos: ['ana/jogo'] });
+    assert.deepEqual([r.projetos['rui/musica'].visitas, r.projetos['rui/musica'].contador], [5, 'rui/som']);
+    assert.deepEqual(r.ausentes, {});
+    const outra = continuar(r, [p('ana/final', 'Outro nome', 'jogo.pt'), p('ana/jogo', 'Coisa nova')], agora);
+    assert.deepEqual([outra.projetos['ana/final'].contador, outra.projetos['ana/final'].antigos], ['ana/jogo', ['ana/jogo-novo']], 'o nome antigo já é de outra página');
+    assert.deepEqual([outra.projetos['ana/jogo'].visitas, outra.projetos['ana/jogo'].contador], [0, 'ana/jogo.20260301100000'], 'e essa não herda a contagem');
+
+    // Coisas diferentes, ou de pessoas diferentes, não se confundem
+    r = continuar(estado, [p('rui/jogo', 'Jogo', 'jogo.pt'), p('ana/outro', 'Outro', 'outro.pt')], agora);
+    assert.deepEqual([r.projetos['rui/jogo'].visitas, r.projetos['ana/outro'].visitas, Object.keys(r.ausentes).length], [0, 0, 2]);
+});
+
+test('uma pasta que mudou de nome leva a página, os favoritos e o bloqueio', async () => {
+    const mudou = { desde: '2026-01-01', visitas: 9, contador: 'ana/velho', antigos: ['ana/velho'] };
+    const fazer = async projetos_bloqueados => {
+        const raiz = await criar({ 'repos/ana/novo/project.json': { publish: true, name: 'Jogo' }, 'aprovados.json': { pessoas: ['ana'], projetos_bloqueados }, 'estado.json': { repos: {}, projetos: { 'ana/novo': mudou } } });
+        const f = n => path.join(raiz, n);
+        return { f, ...await gerar({ repos: f('repos'), saida: f('fora'), aprovados: f('aprovados.json'), estado: f('estado.json') }) };
+    };
+    const { f } = await fazer([]);
+    assert.match(await readFile(f('fora/p/ana/velho/index.html'), 'utf8'), /url=\/p\/ana\/novo\//);
+    const menu = await readFile(f('fora/projects/index.html'), 'utf8');
+    assert.match(menu, /data-favorito="ana\/novo" data-antigos="ana\/velho"/);
+    assert.match(menu, /data-visitas="buildbyus\.github\.io\/ana\.velho" data-n="9"/);
+    assert.equal((await fazer(['ana/velho'])).paginas.length, 0);
 });

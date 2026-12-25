@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,11 +42,13 @@ const normais = extra => (rota, p) => {
     if (rota === `PUT ${PAGINA}`) return [200, {}];
     if (rota.startsWith(`POST ${P}/issues/5/comments`) || rota === `PATCH ${P}/issues/5`) return [200, {}];
 };
-async function correr(dados, extra, pessoas = ['goncalo-floro']) {
+async function correr(dados, extra, pessoas = ['goncalo-floro'], projetos = {}) {
     pedidos = [];
     regras = normais(extra);
     const pasta = await mkdtemp(path.join(os.tmpdir(), 'gerir-'));
     await writeFile(path.join(pasta, 'aprovados.json'), JSON.stringify({ pessoas, projetos_bloqueados: ['a/b'], nao_mencionar: [] }));
+    await mkdir(path.join(pasta, 'dados'));
+    await writeFile(path.join(pasta, 'dados/estado.json'), JSON.stringify({ projetos }));
     const antes = process.cwd();
     process.chdir(pasta);
     try {
@@ -140,4 +142,22 @@ test('um pedido novo recebe resposta, uma denúncia não', async () => {
     assert.equal((await correr({ evento: 'issues', acao: 'opened' })).resultado, 'recebido');
     assert.equal((await correr({ evento: 'issues', acao: 'opened', titulo: 'Report' })).resultado, 'nada');
     assert.equal(pedidos.length, 0);
+});
+
+test('esconder e mostrar uma página', async () => {
+    for (const texto of ['/esconder maria/jogo', '/hide @Maria/Jogo/', '/esconder https://buildbyus.github.io/p/maria/jogo/']) assert.deepEqual(lerOrdem(texto), { acao: 'esconder', pagina: 'maria/jogo', invalido: false }, texto);
+    const projetos = { 'maria/jogo': {}, 'rui/novo': { antigos: ['a/b'] } };
+    const fazer = (texto, mais) => correr({ texto, chave: '', ...mais }, null, undefined, projetos);
+    let r = await fazer('/esconder maria/jogo');
+    assert.deepEqual([r.resultado, r.aprovados.projetos_bloqueados], ['esconder', ['a/b', 'maria/jogo']]);
+    assert.match(r.resposta, /\/mostrar maria\/jogo/);
+    r = await fazer('/esconder', { titulo: 'Report', corpoDoPedido: '### Project\n\nMaria/jogo\n\n### Why\n\nsim/nao' });
+    assert.deepEqual(r.aprovados.projetos_bloqueados, ['a/b', 'maria/jogo'], 'numa denúncia sabe qual é');
+    r = await fazer('/mostrar rui/novo');
+    assert.deepEqual(r.aprovados.projetos_bloqueados, [], 'também encontra o nome antigo');
+    for (const texto of ['/esconder', '/esconder nada/disto', '/mostrar maria/jogo', '/esconder ../x']) {
+        r = await fazer(texto);
+        assert.deepEqual([r.resultado, r.aprovados.projetos_bloqueados], ['erro', ['a/b']], texto);
+    }
+    assert.equal((await fazer('/esconder maria/jogo', { quemEscreveu: 'maria' })).resultado, 'sem permissão');
 });

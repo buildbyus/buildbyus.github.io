@@ -21,18 +21,23 @@ Escreve num [pedido](https://github.com/buildbyus/buildbyus.github.io/issues), a
 
 Para recusar, fecha o pedido. Só os administradores podem dar estas ordens.
 
-## Esconder um projeto ou uma menção
+## Esconder uma página
 
-Edita o [`aprovados.json`](aprovados.json):
+Também num pedido:
 
-- **Um projeto:** junta `"pessoa/pasta"` a `projetos_bloqueados`.
-- **Alguém que não quer ser mencionado:** junta o nome a `nao_mencionar`.
+| Escreves | O que acontece |
+|---|---|
+| `/esconder` | Numa denúncia, tira do site a página denunciada |
+| `/esconder nome/pasta` | Tira outra página. Também podes colar o link dela |
+| `/mostrar nome/pasta` | Volta a pô-la |
+
+**Alguém não quer ser mencionado?** Junta o nome a `nao_mencionar`, no [`aprovados.json`](aprovados.json).
 
 ## Várias páginas do mesmo projeto
 
 Se houver mais do que uma página do mesmo projeto, da mesma pessoa ou de pessoas diferentes, ficam num monte: um quadradinho, com todas as páginas lá dentro. São o mesmo projeto quando têm o mesmo **link principal**, que é o do primeiro botão. À frente fica a que foi publicada primeiro. A deslizar, passa-se por todas as de uma pessoa antes das da seguinte.
 
-Se alguém se juntar a um projeto que não é seu, esconde a página dele como em cima.
+Se alguém se juntar a um projeto que não é seu, esconde a página com `/esconder`.
 
 ## Quando se atualiza
 
