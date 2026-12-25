@@ -185,10 +185,11 @@ const escrever = (chave, valor) => {
         const quadrado = alvo.closest('.projeto');
         if (quadrado) quadrado.dataset.visitasTotal = valor;
     }
+    for (const alvo of document.querySelectorAll(`[data-aberturas="${CSS.escape(chave)}"]`)) alvo.textContent = traduzir(alvo.dataset.t, { n: valor });
 };
 async function contador(acao, chave) {
     try {
-        const r = await fetch(`${CONTADOR}/${acao}/${chave}`, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const r = await fetch(`${CONTADOR}/${acao}/${chave}`, { credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true });
         const { value } = await r.json();
         if (r.ok && Number.isInteger(value)) { escrever(chave, value); return true; }
     } catch { /* fica o número da última atualização do site */ }
@@ -199,6 +200,19 @@ if (noSite) {
     if (projeto) {
         const vista = `visto:${projeto}`;
         contador(sessao.ler(vista) ? 'get' : 'hit', projeto).then(contou => { if (contou) sessao.guardar(vista, '1'); });
+        // O botão principal (jogar, abrir, experimentar) conta uma vez por sessão, como as visitas.
+        const principal = document.querySelector('[data-abrir]');
+        if (principal) {
+            const { abrir } = principal.dataset, aberto = `aberto:${abrir}`;
+            contador('get', abrir);
+            const contar = evento => {
+                if (evento.button > 1 || sessao.ler(aberto)) return;
+                sessao.guardar(aberto, '1'); // antes da resposta: a página pode já não estar cá
+                contador('hit', abrir);
+            };
+            principal.addEventListener('click', contar);
+            principal.addEventListener('auxclick', contar); // o botão do meio abre noutro separador
+        }
     } else {
         // O contador só deixa fazer 30 pedidos por cada 10 segundos: chegam os quadradinhos que se veem.
         let restam = 20;

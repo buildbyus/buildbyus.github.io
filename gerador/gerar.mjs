@@ -120,7 +120,7 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
             p.id = `${pasta.toLowerCase()}/${p.slug}`;
             if (bloqueados.has(p.id)) continue;
             p.url = `/p/${p.id}/`;
-            Object.assign(p, { visitas: 0, downloads: null, desde: '' }, numeros[p.id]);
+            Object.assign(p, { visitas: 0, aberturas: 0, downloads: null, desde: '' }, numeros[p.id]);
             p.pessoas = p.pessoas.filter(x => !naoMencionar.has((x.github || x.nome).toLowerCase()));
             projetos.push(p);
         }
@@ -172,6 +172,9 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
         return `<span class="caras">${mostrar.map(x => x.github ? `<img src="${foto(x.github, 48)}" alt="${e(nomeDe(x))}" width="24" height="24" loading="lazy">` : `<span class="cara" role="img" aria-label="${e(x.nome)}">${e([...x.nome][0].toUpperCase())}</span>`).join('')}${resto > 0 ? `<span class="mais" role="img" ${rotulo('e_mais', { n: resto })}>+${resto}</span>` : ''}</span>`;
     };
     const contas = p => `<span class="contas">${t('span', 'visitas', { n: p.visitas }, `data-visitas="${e(chaveVisitas(p.id))}"`)}${p.downloads === null ? '' : ` ${t('span', 'downloads', { n: p.downloads })}`}</span>`;
+    // Quantas vezes se carregou no botão principal, que é o primeiro. Só aparece na página do projeto.
+    const chaveAbrir = p => e(chaveVisitas(`${p.id}.open`));
+    const aberturas = p => p.links.length ? t('span', p.tags.includes('game') ? 'jogado' : 'aberto', { n: p.aberturas }, `data-aberturas="${chaveAbrir(p)}"`) : '';
     const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
     const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
@@ -243,14 +246,14 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
 <header class="retalho frente padrao-${p.padrao}${p.capa ? '' : ' sem-capa'}">
 <div class="apresentacao"><h1 translate="no">${e(p.nome)}</h1>
 ${Object.keys(p.descricao).length ? `<p>${versoes(p.descricao)}</p>` : ''}
-${p.links.length ? `<p class="botoes">${p.links.map(l => `<a class="botao" href="${e(l.url)}" rel="noopener nofollow ugc">${versoes(l.texto)}</a>`).join('')}</p>` : ''}</div>
+${p.links.length ? `<p class="botoes">${p.links.map((l, i) => `<a class="botao" href="${e(l.url)}"${i ? '' : ` data-abrir="${chaveAbrir(p)}"`} rel="noopener nofollow ugc">${versoes(l.texto)}</a>`).join('')}</p>` : ''}</div>
 ${p.capa ? `<img class="capa" src="${p.prontas.get(p.capa).src}" alt="" width="${p.prontas.get(p.capa).largura}" height="${p.prontas.get(p.capa).altura}">` : ''}
 </header>
 <div class="colunas">
 <div class="texto">${texto || t('p', 'sem_texto', null, 'class="apagado"')}</div>
 <aside>
 <section>${t('h2', 'quem_fez')}<ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
-<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}</p></section>
+<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}${aberturas(p)}</p></section>
 ${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">${nomeTag(tag)}</a>`).join(' ')}</p></section>` : ''}
 <section class="acoes">${coracao(p, t('span', 'favorito'))}${p.repositorio ? t('a', 'ver_codigo', null, `href="https://github.com/${e(p.repositorio)}" rel="noopener"`) : ''}
 ${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar hidden')}

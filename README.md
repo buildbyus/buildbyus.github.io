@@ -80,6 +80,8 @@ Cada visitante guarda os seus com o coração, e aparecem na página inicial. Fi
 
 Nas definições do repositório, em **Pages**, a opção **Source** tem de estar em **GitHub Actions**. Com **Deploy from a branch**, o GitHub publica este README no lugar do site.
 
+Na página de cada projeto aparece também quantas vezes se carregou no botão principal, que é o primeiro da lista `links`: "jogado" se tiver a hashtag `jogo`, "aberto" nos outros. Conta uma vez por sessão.
+
 As visitas são contadas pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um serviço externo gratuito, uma por sessão. É fácil inflacioná-las, por isso são só uma indicação. Os downloads são os dos ficheiros anexados às releases do GitHub.
 
 O agendamento do GitHub falha muito, por isso quem dá a ordem de 15 em 15 minutos é o [cron-job.org](https://console.cron-job.org), com um `POST` para:

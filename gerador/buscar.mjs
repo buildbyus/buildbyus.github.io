@@ -54,11 +54,12 @@ if (mudou) {
         for (const projeto of (await lerPessoa(`repos/${nome}`, nome)).projetos) {
             const id = `${nome.toLowerCase()}/${projeto.slug}`;
             const antes = estado.projetos[id];
-            const agora = projetos[id] = { desde: antes?.desde || hoje, visitas: antes?.visitas || 0, downloads: antes?.downloads ?? null };
+            const agora = projetos[id] = { desde: antes?.desde || hoje, visitas: antes?.visitas || 0, aberturas: antes?.aberturas || 0, downloads: antes?.downloads ?? null };
             if (!projeto.repositorio) agora.downloads = null;
             if (tudo || !antes) {
                 if (projeto.repositorio) agora.downloads = await downloads(projeto.repositorio, agora.downloads);
                 agora.visitas = await visitas(id, agora.visitas);
+                if (projeto.links.length) agora.aberturas = await visitas(`${id}.open`, agora.aberturas);
             }
         }
     }

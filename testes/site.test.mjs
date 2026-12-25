@@ -86,14 +86,14 @@ test('site completo: menções, bloqueios e quem não quer aparecer', async () =
     const mau = '"><script>alert(1)</script>';
     const raiz = await criar({
         'repos/Ana/perfil.json': { nome: 'Ana Silva' },
-        'repos/Ana/jogo/projeto.json': { nome: `Jogo ${mau}`, descricao: mau, capa: 'c.png', tags: ['jogo', mau], pessoas: [{ github: 'rui', papel: mau }, { github: 'eva' }, { nome: 'Zé' }] },
+        'repos/Ana/jogo/projeto.json': { nome: `Jogo ${mau}`, descricao: mau, capa: 'c.png', tags: ['jogo', mau], links: [{ texto: 'Jogar', url: 'https://example.com/' }, { texto: 'Outro', url: 'https://example.org/' }], pessoas: [{ github: 'rui', papel: mau }, { github: 'eva' }, { nome: 'Zé' }] },
         'repos/Ana/jogo/pagina.md': 'Com @Rui e @eva ![x](falsa.png)',
         'repos/Ana/jogo/c.png': await png(),
         'repos/Ana/jogo/falsa.png': '<svg onload="alert(1)">',
         'repos/Ana/mau/projeto.json': { nome: 'Bloqueado' },
         'repos/intruso/x/projeto.json': { nome: 'Intruso' },
         'aprovados.json': { pessoas: ['ana', 'falta'], projetos_bloqueados: ['Ana/mau'], nao_mencionar: ['@Eva'] },
-        'estado.json': { repos: {}, projetos: { 'ana/jogo': { desde: '2026-01-01', visitas: 1234, downloads: 5 } } }
+        'estado.json': { repos: {}, projetos: { 'ana/jogo': { desde: '2026-01-01', visitas: 1234, aberturas: 7, downloads: 5 } } }
     });
     const f = n => path.join(raiz, n);
     const { projetos, avisos } = await gerar({ repos: f('repos'), saida: f('fora'), aprovados: f('aprovados.json'), estado: f('estado.json') });
@@ -110,6 +110,8 @@ test('site completo: menções, bloqueios e quem não quer aparecer', async () =
     assert.match(jogo, /href="\/people\/rui\/" translate="no">@rui/);
     assert.match(jogo, /data-t="alguem">someone/);
     assert.match(jogo, /5 downloads/);
+    assert.equal(jogo.match(/data-abrir="buildbyus\.github\.io\/ana\.jogo\.open"/g).length, 1, 'só o primeiro botão conta');
+    assert.match(jogo, /played 7 times/);
     assert.ok(await existe(f('fora/people/rui/index.html')));
     assert.ok(!await existe(f('fora/people/eva/index.html')));
     assert.ok(await existe(f('fora/p/ana/jogo/quadrado.webp')));
