@@ -4,7 +4,7 @@
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
-    "Apmds": "2026-12-25T12:05:43Z"
+    "Apmds": "2026-12-25T14:45:45Z"
   },
   "projetos": {
     "goncalo-floro/easy-templates": {
@@ -30,6 +30,14 @@
       "downloads": null,
       "nome": "AVONET Explorer",
       "chave": "ivan-horoshko.github.io/AVONET_Explorer"
+    },
+    "apmds/my-project": {
+      "desde": "2026-12-25T14:45:49.942Z",
+      "visitas": 0,
+      "aberturas": 0,
+      "downloads": 9,
+      "nome": "Operation Spin",
+      "chave": "apmds.itch.io/operation-spin"
     }
   },
   "ausentes": {}
