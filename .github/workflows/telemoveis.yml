@@ -64,6 +64,7 @@ jobs:
           id=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
           python3 -m http.server 8000 --directory exemplo/site > /dev/null 2>&1 &
+          xcrun simctl openurl "$id" http://localhost:8000/ && sleep 30
           safaridriver -p 4444 &
           for i in $(seq 60); do curl -s http://localhost:4444/status > /dev/null && break; sleep 1; done
           node testes/telemoveis.mjs iphone http://localhost:8000

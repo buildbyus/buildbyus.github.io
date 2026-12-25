@@ -32,7 +32,11 @@ async function iphone() {
         if (!r.ok) throw new Error(`${metodo} ${caminho}: ${JSON.stringify(value)}`);
         return value;
     };
-    const { sessionId, capabilities } = await pedir('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } } });
+    const comecar = () => pedir('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } } });
+    // Num simulador acabado de arrancar, o Safari demora mais do que o safaridriver espera.
+    let sessao;
+    for (let vez = 1; !sessao; vez++) sessao = await comecar().catch(erro => { console.log(erro.message.slice(0, 300)); if (vez === 6) throw erro; });
+    const { sessionId, capabilities } = sessao;
     const s = `/session/${sessionId}`;
     const avaliar = js => pedir('POST', `${s}/execute/sync`, { script: `return ${js}`, args: [] });
     return {
