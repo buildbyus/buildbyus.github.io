@@ -1,5 +1,5 @@
 {
-  "completo": "2026-12-25T15:00:20.357Z",
+  "completo": "2026-12-25T23:36:31.551Z",
   "repos": {
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -9,7 +9,7 @@
   "projetos": {
     "goncalo-floro/easy-templates": {
       "desde": "2026-12-24",
-      "visitas": 12,
+      "visitas": 13,
       "aberturas": 0,
       "downloads": 4,
       "nome": "Easy Templates",
@@ -25,15 +25,15 @@
     },
     "ivan-horoshko/avonet-explorer": {
       "desde": "2026-12-25",
-      "visitas": 7,
-      "aberturas": 0,
+      "visitas": 10,
+      "aberturas": 1,
       "downloads": null,
       "nome": "AVONET Explorer",
       "chave": "ivan-horoshko.github.io/AVONET_Explorer"
     },
     "apmds/operation-spin": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 2,
+      "visitas": 5,
       "aberturas": 1,
       "downloads": 9,
       "nome": "Operation Spin",
@@ -45,7 +45,7 @@
     },
     "apmds/tpj": {
       "desde": "2026-12-25T15:15:48.173Z",
-      "visitas": 0,
+      "visitas": 4,
       "aberturas": 0,
       "downloads": null,
       "nome": "Hidey Pew Pew",
