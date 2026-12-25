@@ -281,6 +281,7 @@ main > h2 { margin-block: 2.25rem 1rem; font-size: 1.5rem; }
 .separadores a[aria-current] { z-index: 1; border-color: var(--ganga); background: var(--ganga); color: #fff; text-decoration: none; }
 .separadores a[aria-current]::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--linha); pointer-events: none; }
 .separadores img { border-radius: 50%; background: #fff; }
+.moldura { overflow: hidden; overflow: clip; }
 .paginas.prontas { display: flex; align-items: flex-start; gap: 1.5rem; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .paginas.prontas > article { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 article:not(.atual) .frente .capa { view-transition-name: none !important; }

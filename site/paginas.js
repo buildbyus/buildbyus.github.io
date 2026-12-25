@@ -36,10 +36,15 @@ export async function prepararPaginas({ aoMudar, aoJuntar }) {
     const passo = () => artigos[1].offsetLeft - artigos[0].offsetLeft;
     const onde = () => fila.scrollLeft / passo();
     const ir = (n, comportamento = calmo.matches ? 'instant' : 'smooth') => fila.scrollTo({ left: n * passo(), behavior: comportamento });
+    // Quem muda de altura é a moldura. Se fosse a fila, o Chrome de alguns telemóveis voltava ao início mal se começasse a deslizar.
+    const moldura = document.createElement('div');
+    moldura.className = 'moldura';
+    fila.replaceWith(moldura);
+    moldura.append(fila);
     /** A altura é a da página que se vê; a meio do caminho, a da maior das duas. */
     const medir = () => {
         const n = onde();
-        fila.style.height = `${Math.max(artigos[Math.max(0, Math.floor(n + 0.02))].offsetHeight, artigos[Math.min(artigos.length - 1, Math.ceil(n - 0.02))].offsetHeight)}px`;
+        moldura.style.height = `${Math.max(artigos[Math.max(0, Math.floor(n + 0.02))].offsetHeight, artigos[Math.min(artigos.length - 1, Math.ceil(n - 0.02))].offsetHeight)}px`;
     };
     const aoMeio = alvo => alvo?.parentElement.scrollTo({ left: alvo.offsetLeft - (alvo.parentElement.clientWidth - alvo.offsetWidth) / 2, behavior: calmo.matches ? 'instant' : 'smooth' });
     /** Mostra em cima de quem é a página e, se essa pessoa tiver várias, qual delas é. */

@@ -78,7 +78,7 @@ def experimentar(playwright, nome, site):
         expect(p.locator(".separadores [aria-current]")).to_have_text("eva")
         p.wait_for_timeout(300)
         caixa = p.locator("article.atual").bounding_box()
-        fila = p.locator(".paginas").bounding_box()
+        fila = p.locator(".moldura").bounding_box()
         assert abs(caixa["x"] - fila["x"]) < 2 and abs(caixa["height"] - fila["height"]) < 2, (caixa, fila)
         assert contados == ["rui.som", "rui.letra", "eva.desenhos"], contados
         p.locator("article.atual .coracao").click()
