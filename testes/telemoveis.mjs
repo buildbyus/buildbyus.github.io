@@ -67,6 +67,8 @@ try {
         for (let vez = 1; vez <= 3; vez++) {
             await t.avaliar('toques.length = 0');
             await (passo > 0 ? t.dedo(0.92, 0.6, 0.08, 0.6) : t.dedo(0.08, 0.6, 0.92, 0.6));
+            // Um emulador lento pode entregar o toque segundos depois.
+            for (let i = 0; i < 40 && !await t.avaliar("toques.includes('touchend') || toques.includes('touchcancel')"); i++) await espera(250);
             await espera(1500);
             if (await t.avaliar('toques.length')) break;
             console.log('--  o emulador perdeu um toque, repete'); // a página não chegou a saber dele
