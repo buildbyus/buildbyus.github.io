@@ -45,6 +45,21 @@ async function mudarAprovados(mudar) {
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'mudou=true\n');
 }
 
+/** As caras que aparecem em github.com/buildbyus, cada uma com link para a página da pessoa no site. */
+export const caras = pessoas => pessoas.map(p => `<a href="https://buildbyus.github.io/people/${p}/"><img src="https://github.com/${p}.png?size=128" width="64" height="64" alt="${p}" title="${p}"></a>`).join('\n');
+
+/** Atualiza as caras na página da organização. Se falhar, a aprovação vale na mesma. */
+async function atualizarPagina(chave) {
+    const caminho = `repos/${ORGANIZACAO}/.github/contents/profile/README.md`;
+    try {
+        const { pessoas } = JSON.parse(await readFile('aprovados.json', 'utf8'));
+        const { dados } = await github('GET', caminho, { chave });
+        const antes = Buffer.from(dados.content, 'base64').toString();
+        const depois = antes.replace(/(<!-- pessoas -->)[\s\S]*?(<!-- \/pessoas -->)/, (_, a, b) => `${a}\n${caras(pessoas)}\n${b}`);
+        if (antes !== depois) await github('PUT', caminho, { chave, corpo: { message: 'Atualiza as pessoas', content: Buffer.from(depois).toString('base64'), sha: dados.sha } });
+    } catch (erro) { console.log(`::warning::A página da organização não foi atualizada: ${erro.message}`); }
+}
+
 /** Põe o nome da pessoa no exemplo, para ela já ter uma coisa a menos para mudar. */
 async function personalizar(nome, chave) {
     for (const ficheiro of ['my-project/project.json', 'my-project/page.md']) {
@@ -73,6 +88,7 @@ async function aprovar(pedido, chave) {
     }
     const convite = await github('PUT', `repos/${ORGANIZACAO}/${nome}/collaborators/${nome}`, { chave, corpo: { permission: 'push' } });
     await mudarAprovados(pessoas => pessoas.some(p => p.toLowerCase() === nome.toLowerCase()) ? pessoas : [...pessoas, nome]);
+    await atualizarPagina(chave);
     const url = `https://github.com/${ORGANIZACAO}/${nome}`;
     return `Welcome, @${nome}! 🎉
 
@@ -114,6 +130,7 @@ async function remover(nome, chave) {
     const certo = antes.find(p => p.toLowerCase() === nome.toLowerCase());
     if (!certo) throw new Aviso(`\`${nome}\` não está na lista de pessoas aprovadas.`);
     await mudarAprovados(pessoas => pessoas.filter(p => p !== certo));
+    await atualizarPagina(chave);
     await github('DELETE', `repos/${ORGANIZACAO}/${certo}/collaborators/${certo}`, { chave, aceitar: [404] });
     // Um convite que ainda não foi aceite também deixa de valer.
     const { estado, dados } = await github('GET', `repos/${ORGANIZACAO}/${certo}/invitations`, { chave, aceitar: [404] });

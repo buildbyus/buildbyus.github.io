@@ -23,6 +23,8 @@ const { lerOrdem, tratar } = await import('../gerador/gerir.mjs');
 test.after(() => servidor.close());
 
 const P = 'repos/buildbyus/buildbyus.github.io';
+const PAGINA = 'repos/buildbyus/.github/contents/profile/README.md';
+const pagina = () => Buffer.from(pedidos.find(p => p.rota === `PUT ${PAGINA}`).corpo.content, 'base64').toString();
 const normais = extra => (rota, p) => {
     const e = extra?.(rota, p);
     if (e) return e;
@@ -36,6 +38,8 @@ const normais = extra => (rota, p) => {
     if (rota === 'DELETE repos/buildbyus/Maria/collaborators/Maria') return [204];
     if (rota === 'GET repos/buildbyus/Maria/invitations') return [200, [{ id: 7, invitee: { login: 'maria' } }]];
     if (rota === 'DELETE repos/buildbyus/Maria/invitations/7') return [204];
+    if (rota === `GET ${PAGINA}`) return [200, { content: base64('antes\n<!-- pessoas -->\nvelho\n<!-- /pessoas -->\ndepois'), sha: 'p1' }];
+    if (rota === `PUT ${PAGINA}`) return [200, {}];
     if (rota.startsWith(`POST ${P}/issues/5/comments`) || rota === `PATCH ${P}/issues/5`) return [200, {}];
 };
 async function correr(dados, extra, pessoas = ['goncalo-floro']) {
@@ -72,6 +76,15 @@ test('aprovar cria o repo, convida, põe na lista e fecha o pedido', async () =>
     assert.equal(Buffer.from(pedidos.find(p => p.rota.startsWith('PUT') && p.rota.includes('contents')).corpo.content, 'base64').toString(), '{"github":"Maria"}');
     assert.match(r.resposta, /buildbyus\/Maria\/invitations/);
     assert.ok(r.rotas.includes(`PATCH ${P}/issues/5`));
+});
+
+test('a página da organização mostra as pessoas, e uma falha aí não estraga a aprovação', async () => {
+    await correr();
+    assert.match(pagina(), /^antes\n<!-- pessoas -->\n<a href="[^"]+\/people\/goncalo-floro\/">.*\n<a href="[^"]+\/people\/Maria\/">.*\n<!-- \/pessoas -->\ndepois$/);
+    await correr({ texto: '/remover @maria' }, null, ['goncalo-floro', 'Maria']);
+    assert.ok(!pagina().includes('Maria') && !pagina().includes('velho'));
+    const r = await correr({}, rota => rota === `GET ${PAGINA}` ? [403, { message: 'no' }] : null);
+    assert.equal(r.resultado, 'aprovar');
 });
 
 test('quem não manda não consegue aprovar', async () => {
