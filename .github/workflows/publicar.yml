@@ -4,9 +4,14 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "2-52/10 * * * *" # vê se algum repo mudou
+    - cron: "2-52/10 * * * *" # vê se algum repo mudou (o GitHub falha muito, por isso o cron-job.org faz o mesmo)
     - cron: "17 5 * * *" # uma vez por dia, atualiza visitas e downloads
   workflow_dispatch:
+    inputs:
+      so_mudancas:
+        description: "Publicar só se algum repo tiver mudado (é o que o cron-job.org usa)"
+        type: boolean
+        default: false
   # Rede de segurança: se o Pages estiver em "Deploy from a branch", o GitHub publica o README por cima do site.
   # Com a opção "GitHub Actions" isto nunca chega a correr.
   workflow_run:
@@ -37,7 +42,7 @@ jobs:
         with:
           node-version: 24
       - id: buscar
-        run: node gerador/buscar.mjs ${{ (github.event_name != 'schedule' || github.event.schedule == '17 5 * * *') && '--tudo' || '' }}
+        run: node gerador/buscar.mjs ${{ !inputs.so_mudancas && (github.event_name != 'schedule' || github.event.schedule == '17 5 * * *') && '--tudo' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - if: steps.buscar.outputs.mudou == 'true'
