@@ -32,6 +32,7 @@ Para isto funcionar, o segredo `GESTAO_TOKEN` tem de ter uma chave do GitHub que
 
 1. [Cria a chave](https://github.com/settings/personal-access-tokens/new?name=Build+By+Us&target_name=buildbyus&expires_in=366&administration=write&contents=write). Em **Resource owner** escolhe `buildbyus`, e em **Repository access** escolhe **All repositories**. As permissões são **Administration** e **Contents**, em **Read and write**.
 2. [Guarda-a como segredo](https://github.com/buildbyus/buildbyus.github.io/settings/secrets/actions/new) com o nome `GESTAO_TOKEN`.
+3. Para confirmar que ficou bem: **Actions**, **Testar chave**, **Run workflow**. Se ficar verde, está certa.
 
 A chave manda em toda a organização: não a mostres a ninguém nem a escrevas noutro sítio. Dura um ano. Quando expirar, o pedido responde a avisar.
 

@@ -1,0 +1,17 @@
+name: Testar chave
+
+# Para saber se o GESTAO_TOKEN está bem, sem ter de esperar por um pedido.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node gerador/testar-chave.mjs
+        env:
+          GESTAO_TOKEN: ${{ secrets.GESTAO_TOKEN }}
