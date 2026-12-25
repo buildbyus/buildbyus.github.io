@@ -28,6 +28,12 @@ Edita o [`aprovados.json`](aprovados.json):
 - **Um projeto:** junta `"pessoa/pasta"` a `projetos_bloqueados`.
 - **Alguém que não quer ser mencionado:** junta o nome a `nao_mencionar`.
 
+## Várias páginas do mesmo projeto
+
+Se pessoas diferentes publicarem o mesmo projeto, ficam num monte: um quadradinho, com todas as páginas lá dentro. São o mesmo projeto quando têm o mesmo **link principal**, que é o do primeiro botão. À frente fica a que foi publicada primeiro.
+
+Se alguém se juntar a um projeto que não é seu, esconde a página dele como em cima.
+
 ## Quando se atualiza
 
 Sozinho, de 15 em 15 minutos, se alguém tiver mudado alguma coisa. Para atualizar já: [Publicar](https://github.com/buildbyus/buildbyus.github.io/actions/workflows/publicar.yml), **Run workflow**.

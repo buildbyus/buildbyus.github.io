@@ -49,6 +49,8 @@ const LINHAS = {
     aberto: ['opened {n} time|opened {n} times', 'aberto {n} vez|aberto {n} vezes', 'abierto {n} vez|abierto {n} veces', 'ouvert {n} fois|ouvert {n} fois', '{n}-mal geöffnet|{n}-mal geöffnet'],
     jogado: ['played {n} time|played {n} times', 'jogado {n} vez|jogado {n} vezes', 'jugado {n} vez|jugado {n} veces', 'joué {n} fois|joué {n} fois', '{n}-mal gespielt|{n}-mal gespielt'],
     downloads: ['{n} download|{n} downloads', '{n} download|{n} downloads', '{n} descarga|{n} descargas', '{n} téléchargement|{n} téléchargements', '{n} Download|{n} Downloads'],
+    n_paginas: ['{n} page|{n} pages', '{n} página|{n} páginas', '{n} página|{n} páginas', '{n} page|{n} pages', '{n} Seite|{n} Seiten'],
+    paginas_do_projeto: ['{n} page about this project|{n} pages about this project', '{n} página sobre este projeto|{n} páginas sobre este projeto', '{n} página sobre este proyecto|{n} páginas sobre este proyecto', '{n} page sur ce projet|{n} pages sur ce projet', '{n} Seite über dieses Projekt|{n} Seiten über dieses Projekt'],
     guardar: ['Add {nome} to favourites', 'Guardar {nome} nos favoritos', 'Guardar {nome} en favoritos', 'Ajouter {nome} aux favoris', '{nome} zu den Favoriten hinzufügen'],
     e_mais: ['and {n} more', 'e mais {n}', 'y {n} más', 'et {n} de plus', 'und {n} weitere'],
 

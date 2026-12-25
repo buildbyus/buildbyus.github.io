@@ -48,7 +48,7 @@ if (mudou) {
         await executar('git', ['-c', 'core.symlinks=false', 'clone', '--quiet', '--depth', '1', `https://github.com/${ORGANIZACAO}/${nome}.git`, `repos/${nome}`], { timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } });
     }
 
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = new Date().toISOString(); // com a hora, para se saber quem publicou primeiro
     const projetos = {};
     for (const nome of Object.keys(repos)) {
         for (const projeto of (await lerPessoa(`repos/${nome}`, nome)).projetos) {

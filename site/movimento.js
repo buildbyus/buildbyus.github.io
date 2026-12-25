@@ -83,7 +83,7 @@ const { traduzir } = window.idioma;
 document.addEventListener('click', ({ target }) => {
     const miniatura = target.closest('.ampliar');
     if (!miniatura) return;
-    const todas = [...document.querySelectorAll('.ampliar')].filter(x => x.offsetParent);
+    const todas = [...(miniatura.closest('article') || document).querySelectorAll('.ampliar')].filter(x => x.offsetParent);
     const janela = document.createElement('dialog');
     janela.className = 'fotos';
     janela.setAttribute('aria-label', traduzir('imagens'));

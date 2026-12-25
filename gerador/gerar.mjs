@@ -3,7 +3,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { chaveVisitas, CONTADOR, lerAprovados } from './comum.mjs';
+import { chaveVisitas, CONTADOR, juntar, lerAprovados } from './comum.mjs';
 import { formasDe, grupoDe, nomeEm, textosDas } from './hashtags.mjs';
 import { lerPessoa, primeiro } from './ler.mjs';
 import { formatar, LINGUAS, TEXTOS } from './linguas.mjs';
@@ -105,10 +105,10 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     const pessoas = new Map(); // chave em minúsculas -> { github, nome, perfil, criou, entrou }
     const pessoa = github => {
         const chave = github.toLowerCase();
-        if (!pessoas.has(chave)) pessoas.set(chave, { github, perfil: null, projetos: [] });
+        if (!pessoas.has(chave)) pessoas.set(chave, { github, perfil: null, projetos: new Set() });
         return pessoas.get(chave);
     };
-    const projetos = [], avisos = [];
+    const paginas = [], avisos = [];
     const pastas = await readdir(repos).catch(() => []);
     for (const aprovada of aprovadas) {
         const pasta = pastas.find(p => p.toLowerCase() === aprovada.toLowerCase());
@@ -122,11 +122,12 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
             p.url = `/p/${p.id}/`;
             Object.assign(p, { visitas: 0, aberturas: 0, downloads: null, desde: '' }, numeros[p.id]);
             p.pessoas = p.pessoas.filter(x => !naoMencionar.has((x.github || x.nome).toLowerCase()));
-            projetos.push(p);
+            paginas.push(p);
         }
     }
-    for (const p of projetos) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.push({ projeto: p, papel: x.papel });
-    const dasTags = textosDas([...new Set(projetos.flatMap(p => p.tags))]);
+    const projetos = juntar(paginas); // cada projeto tem uma página, ou várias se mais do que uma pessoa o publicou
+    for (const p of paginas) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.add(p.projeto);
+    const dasTags = textosDas([...new Set(paginas.flatMap(p => p.tags))]);
     const textos = Object.fromEntries(Object.entries(TEXTOS).map(([l, x]) => [l, { ...x, ...dasTags[l] }]));
     await writeFile(path.join(saida, 'lingua.js'), (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(textos)));
     const nomeDe = x => x.nome || pessoas.get(x.github?.toLowerCase())?.perfil?.nome || x.github;
@@ -139,7 +140,7 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
 
     // ---------- imagens ----------
     // São todas refeitas: ficam leves, sem a localização das fotos, e nada passa disfarçado de imagem.
-    for (const p of projetos) {
+    for (const p of paginas) {
         const destino = path.join(saida, 'p', p.id);
         await mkdir(destino, { recursive: true });
         p.prontas = new Map();
@@ -171,23 +172,37 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
         const resto = lista.length - mostrar.length;
         return `<span class="caras">${mostrar.map(x => x.github ? `<img src="${foto(x.github, 48)}" alt="${e(nomeDe(x))}" width="24" height="24" loading="lazy">` : `<span class="cara" role="img" aria-label="${e(x.nome)}">${e([...x.nome][0].toUpperCase())}</span>`).join('')}${resto > 0 ? `<span class="mais" role="img" ${rotulo('e_mais', { n: resto })}>+${resto}</span>` : ''}</span>`;
     };
-    const contas = p => `<span class="contas">${t('span', 'visitas', { n: p.visitas }, `data-visitas="${e(chaveVisitas(p.id))}"`)}${p.downloads === null ? '' : ` ${t('span', 'downloads', { n: p.downloads })}`}</span>`;
+    const contas = x => {
+        const suas = Array.isArray(x.paginas) ? x.paginas : [x]; // as de um projeto, ou só uma página
+        return `<span class="contas">${t('span', 'visitas', { n: x.visitas }, `data-visitas="${suas.map(p => e(chaveVisitas(p.id))).join(' ')}" data-n="${suas.map(p => p.visitas).join(' ')}"`)}${x.downloads === null ? '' : ` ${t('span', 'downloads', { n: x.downloads })}`}</span>`;
+    };
     // Quantas vezes se carregou no botão principal, que é o primeiro. Só aparece na página do projeto.
     const chaveAbrir = p => e(chaveVisitas(`${p.id}.open`));
     const aberturas = p => p.links.length ? t('span', p.tags.includes('game') ? 'jogado' : 'aberto', { n: p.aberturas }, `data-aberturas="${chaveAbrir(p)}"`) : '';
     const coracao = (p, dentro = '') => `<button type="button" class="${dentro ? 'ligacao ' : ''}coracao" data-favorito="${e(p.id)}" aria-pressed="false" ${rotulo('guardar', { nome: p.nome })} hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.5 12.3 2.5 8.6 2.5 5.8 4.7 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.5 11.9z"/></svg>${dentro}</button>`;
-    const quadrado = p => `<li class="retalho projeto letra-${p.letra}" style="${estilo(p)}" data-tags="${e(p.tags.join(' '))}" data-visitas-total="${p.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
+    const doProjeto = (g, p) => `data-visitas-total="${g.visitas}" data-desde="${e(p.desde)}" data-nome="${e(simples(p.nome))}"`;
+    const folha = (g, p, etiqueta, atributos) => `<${etiqueta} class="retalho projeto letra-${p.letra}" style="${estilo(p)}" ${atributos} data-tags="${e(p.tags.join(' '))}" data-principal="${e(simples([p.nome, p.dono, nomeDe({ github: p.dono })].join(' ')))}" data-procura="${e(simples([p.nome, ...Object.values(p.descricao), ...p.pessoas.flatMap(x => [x.github || '', nomeDe(x)])].join(' ')))}">
 <a href="${p.url}">
 ${p.capa ? `<img class="capa" src="${p.url}quadrado.webp" alt="" width="640" height="480" loading="lazy">` : `<span class="capa inicial padrao-${p.padrao}" aria-hidden="true">${e([...p.nome][0].toUpperCase())}</span>`}
-<span class="legenda"><strong translate="no">${e(p.nome)}</strong>${contas(p)}${caras(p.pessoas)}</span>
-</a>${coracao(p)}</li>`;
+<span class="legenda"><strong translate="no">${e(p.nome)}</strong>${contas(g)}${caras(g.pessoas)}</span>
+</a>${coracao(p)}</${etiqueta}>`;
+    /** Um projeto no menu. Com várias páginas é um monte: todas lá estão, e o site.js troca a da frente. primeira obriga uma a ficar à frente. */
+    const quadrado = (g, primeira) => {
+        if (g.paginas.length < 2) return folha(g, g.paginas[0], 'li', doProjeto(g, g.paginas[0]));
+        const frente = g.paginas.includes(primeira) ? primeira : g.paginas[0];
+        const lista = [frente, ...g.paginas.filter(p => p !== frente)];
+        return `<li class="monte${lista.length > 2 ? ' alto' : ''}" ${doProjeto(g, g.paginas[0])}${primeira ? ' data-fixo' : ''}>
+${lista.map((p, i) => folha(g, p, 'div', `data-ordem="${g.paginas.indexOf(p)}" data-nome="${e(simples(p.nome))}"${i ? ' inert' : ''}`)).join('\n')}
+${t('span', 'n_paginas', { n: lista.length }, 'class="etiqueta"')}</li>`;
+    };
     const TECIDOS = [['riscas', '#f2b134'], ['bolinhas', '#b23a48'], ['xadrez', '#2e6f57'], ['liso', '#8fb3d1'], ['riscas', '#6a4c93'], ['xadrez', '#2f5d8a']];
     const enchimento = (quantos, inicio = 0) => Array.from({ length: quantos }, (_, i) => TECIDOS[(i + inicio) % TECIDOS.length]).map(([padrao, cor]) => `<li class="retalho tecido padrao-${padrao}" style="--cor:${cor}" aria-hidden="true"></li>`).join('');
     const convite = `<li class="retalho vazio"><a href="/join/">${t('strong', 'convite')}${t('span', 'juntar')}</a></li>`;
 
     // ---------- início ----------
     // Mostra os favoritos de quem visita (guardados no browser dela) ou, se não tiver, os mais visitados.
-    const populares = [...projetos].sort((a, b) => b.visitas - a.visitas || b.desde.localeCompare(a.desde) || a.nome.localeCompare(b.nome, 'pt')).slice(0, 4);
+    const maisRecente = (a, b) => b.paginas[0].desde.localeCompare(a.paginas[0].desde) || a.paginas[0].nome.localeCompare(b.paginas[0].nome, 'pt');
+    const populares = [...projetos].sort((a, b) => b.visitas - a.visitas || maisRecente(a, b)).slice(0, 4);
     await escrever('/', pagina({
         atual: 'inicio', caminho: '/', descricao: 'Games, sites, tools and other projects, shown by the people who made them.',
         corpo: `<div class="abertura">
@@ -198,11 +213,11 @@ ${t('p', 'inicio_texto')}
 </div>
 <section id="favoritos">${t('h2', 'mais_visitados')}
 ${t('p', 'dica', null, 'class="apagado" id="dica" hidden')}
-<ul class="manta">${populares.map(quadrado).join('') || convite}</ul></section>`
+<ul class="manta">${populares.map(g => quadrado(g)).join('') || convite}</ul></section>`
     }));
 
     // ---------- todos os projetos ----------
-    const recentes = [...projetos].sort((a, b) => b.desde.localeCompare(a.desde) || a.nome.localeCompare(b.nome, 'pt'));
+    const recentes = [...projetos].sort(maisRecente);
     const contagem = new Map();
     for (const p of projetos) for (const t of p.tags) contagem.set(t, (contagem.get(t) || 0) + 1);
     const tags = [...contagem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt'));
@@ -222,7 +237,7 @@ ${t('p', 'dica', null, 'class="apagado" id="dica" hidden')}
 ${t('p', 'nenhuma_tag', null, 'class="apagado" id="nenhuma-tag" hidden')}</div>
 <p class="resultado"><span id="resultado" role="status"></span> ${t('button', 'limpar', null, 'type="button" class="ligacao" id="limpar" hidden')}</p>
 <ul class="manta" id="manta">
-${recentes.map(quadrado).join('\n')}
+${recentes.map(g => quadrado(g)).join('\n')}
 ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
 </ul>`
     }));
@@ -230,19 +245,21 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
     // ---------- mini páginas ----------
     // Primeiro os que têm mais hashtags em comum, depois os mais recentes.
     const vizinhos = p => {
-        const comuns = x => x.tags.filter(tag => p.tags.includes(tag)).length;
-        return recentes.filter(x => x !== p).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
+        const comuns = g => g.tags.filter(tag => p.tags.includes(tag)).length;
+        return recentes.filter(g => g !== p.projeto).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
     };
-    for (const p of projetos) {
+    for (const p of paginas) {
         const cartao = x => {
             const dentro = `${x.github ? `<img src="${foto(x.github, 96)}" alt="" width="44" height="44" loading="lazy">` : `<span class="cara" aria-hidden="true">${e([...x.nome][0].toUpperCase())}</span>`}<span><strong translate="no">${e(nomeDe(x))}</strong>${versoes(x.papel)}</span>`;
             return `<li>${x.github ? `<a href="${paginaDe(x.github)}">${dentro}</a>` : x.link ? `<a href="${e(x.link)}" rel="noopener nofollow ugc">${dentro}</a>` : `<span>${dentro}</span>`}</li>`;
         };
+        const irmas = p.projeto.paginas;
         const texto = versoes(p.paginas, 'div', md => markdown(md, { imagem: c => p.prontas.get(c) || null, mencao, ampliar: (img, nome) => `<button type="button" class="ampliar" ${rotulo('ampliar', { nome })}>${img}</button>` }));
         await escrever(p.url, pagina({
             nome: p.nome, atual: 'projetos', caminho: p.url, descricao: primeiro(p.descricao) || `A project by ${nomeDe({ github: p.dono })}.`,
-            imagem: p.capa ? `${p.url}partilha.jpg` : undefined, classe: `pagina-projeto letra-${p.letra}`,
-            corpo: `<article style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.id))}">
+            imagem: p.capa ? `${p.url}partilha.jpg` : undefined, classe: 'pagina-projeto',
+            corpo: `${irmas.length > 1 ? `<nav class="separadores" ${rotulo('paginas_do_projeto', { n: irmas.length })}>${irmas.map(x => `<a href="${x.url}"${x === p ? ' aria-current="page"' : ''}><img src="${foto(x.dono, 64)}" alt="" width="30" height="30"><span translate="no">${e(nomeDe({ github: x.dono }))}</span></a>`).join('')}</nav>
+<div class="paginas">` : ''}<article class="atual letra-${p.letra}" style="${estilo(p)}" data-projeto="${e(chaveVisitas(p.id))}" data-caminho="${p.url}">
 <header class="retalho frente padrao-${p.padrao}${p.capa ? '' : ' sem-capa'}">
 <div class="apresentacao"><h1 translate="no">${e(p.nome)}</h1>
 ${Object.keys(p.descricao).length ? `<p>${versoes(p.descricao)}</p>` : ''}
@@ -260,28 +277,29 @@ ${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar h
 ${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.yml&amp;projeto=${encodeURIComponent(p.id)}"`)}</section>
 </aside>
 </div>
-</article>
-${vizinhos(p).length ? `<section class="vizinhos">${t('h2', 'mais_projetos')}<ul class="manta">${vizinhos(p).map(quadrado).join('')}</ul></section>` : ''}`
+</article>${irmas.length > 1 ? '</div>' : ''}
+${vizinhos(p).length ? `<section class="vizinhos">${t('h2', 'mais_projetos')}<ul class="manta">${vizinhos(p).map(g => quadrado(g)).join('')}</ul></section>` : ''}`
         }));
     }
 
     // ---------- pessoas ----------
-    const visiveis = [...pessoas.values()].filter(x => x.projetos.length || x.perfil).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt'));
+    const visiveis = [...pessoas.values()].filter(x => x.projetos.size || x.perfil).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt'));
     await escrever('/people/', pagina({
         titulo: 'pessoas', atual: 'pessoas', caminho: '/people/', descricao: 'The people behind the projects on Build By Us.',
         corpo: `${t('h1', 'pessoas')}
-<ul class="manta gente">${visiveis.map(x => `<li class="retalho" style="--cor:${corDe(x.github)}"><a href="${paginaDe(x.github)}"><img src="${foto(x.github, 240)}" alt="" width="112" height="112" loading="lazy"><strong translate="no">${e(nomeDe(x))}</strong>${t('span', 'n_projetos', { n: x.projetos.length })}</a></li>`).join('')}</ul>`
+<ul class="manta gente">${visiveis.map(x => `<li class="retalho" style="--cor:${corDe(x.github)}"><a href="${paginaDe(x.github)}"><img src="${foto(x.github, 240)}" alt="" width="112" height="112" loading="lazy"><strong translate="no">${e(nomeDe(x))}</strong>${t('span', 'n_projetos', { n: x.projetos.size })}</a></li>`).join('')}</ul>`
     }));
     for (const x of visiveis) {
-        const meus = x.projetos.filter(({ projeto }) => projeto.dono.toLowerCase() === x.github.toLowerCase()).map(y => y.projeto);
-        const outros = x.projetos.filter(({ projeto }) => projeto.dono.toLowerCase() !== x.github.toLowerCase()).map(y => y.projeto);
-        const manta = lista => `<ul class="manta">${lista.map(quadrado).join('')}</ul>`;
+        // Aqui a página que está à frente é a desta pessoa, se ela tiver uma.
+        const sua = g => g.paginas.find(p => p.dono.toLowerCase() === x.github.toLowerCase());
+        const meus = [...x.projetos].filter(sua), outros = [...x.projetos].filter(g => !sua(g));
+        const manta = lista => `<ul class="manta">${lista.map(g => quadrado(g, sua(g))).join('')}</ul>`;
         await escrever(paginaDe(x.github), pagina({
             nome: nomeDe(x), atual: 'pessoas', caminho: paginaDe(x.github), descricao: primeiro(x.perfil?.sobre || {}) || `Projects by ${nomeDe(x)} on Build By Us.`,
             corpo: `<header class="retalho perfil" style="--cor:${corDe(x.github)}"><img src="${foto(x.github, 240)}" alt="" width="112" height="112">
 <div><h1 translate="no">${e(nomeDe(x))}</h1>${Object.keys(x.perfil?.sobre || {}).length ? `<p>${versoes(x.perfil.sobre)}</p>` : ''}
 <p class="etiquetas"><a href="https://github.com/${e(x.github)}" rel="noopener">GitHub</a> ${(x.perfil?.links || []).map(l => `<a href="${e(l.url)}" rel="noopener nofollow ugc">${versoes(l.texto)}</a>`).join(' ')}</p></div></header>
-${meus.length ? `${t('h2', 'projetos')}${manta(meus)}` : ''}${outros.length ? `${t('h2', 'tambem')}${manta(outros)}` : ''}${x.projetos.length ? '' : t('p', 'sem_projetos', null, 'class="apagado"')}`
+${meus.length ? `${t('h2', 'projetos')}${manta(meus)}` : ''}${outros.length ? `${t('h2', 'tambem')}${manta(outros)}` : ''}${x.projetos.size ? '' : t('p', 'sem_projetos', null, 'class="apagado"')}`
         }));
     }
 
@@ -308,7 +326,7 @@ ${t('h2', 'p_regras')}${lista(['p_r1', 'p_r2', 'p_r3'])}
     await escrever('/404.html', pagina({ titulo: 'nao_ha', caminho: '/404.html', descricao: 'This page does not exist.', corpo: `<div class="texto estreito">${t('h1', 'nao_ha')}${t('p', 'nao_ha_texto')}<p>${t('a', 'ver_todos', null, 'class="botao" href="/projects/"')}</p></div>` }));
     for (const [antigo, novo] of [['/projetos/', '/projects/'], ['/pessoas/', '/people/'], ['/participar/', '/join/'], ['/avisos/', '/notices/'], ...visiveis.map(x => [paginaDe(x.github).replace('people', 'pessoas'), paginaDe(x.github)])]) await escrever(antigo, desvio(novo));
     await writeFile(path.join(saida, '.nojekyll'), '');
-    return { projetos, avisos };
+    return { projetos, paginas, avisos };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

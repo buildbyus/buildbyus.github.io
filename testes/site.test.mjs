@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import sharp from 'sharp';
-import { chaveVisitas } from '../gerador/comum.mjs';
+import { chaveProjeto, chaveVisitas, juntar } from '../gerador/comum.mjs';
 import { gerar, tinta } from '../gerador/gerar.mjs';
 import { formasDe, grupoDe, hashtag, nomeEm } from '../gerador/hashtags.mjs';
 import { lerPessoa, slug } from '../gerador/ler.mjs';
@@ -157,4 +157,48 @@ test('hashtags iguais em línguas diferentes contam como a mesma', () => {
     assert.equal(nomeEm('game', 'pt'), 'jogo');
     assert.ok(formasDe('game').includes('juego'));
     assert.deepEqual(formasDe('pão-de-ló'), ['pao-de-lo']);
+});
+
+test('o link principal diz se é o mesmo projeto', () => {
+    const chave = url => chaveProjeto([{ url }, { url: 'https://outro.pt/' }]);
+    for (const url of ['http://www.jogo.pt', 'https://JOGO.pt/', 'https://jogo.pt/index.html', 'https://jogo.pt/#topo']) assert.equal(chave(url), chave('https://jogo.pt/'), url);
+    assert.notEqual(chave('https://jogo.pt/a'), chave('https://jogo.pt/b'));
+    assert.notEqual(chave('https://youtube.com/watch?v=1'), chave('https://youtube.com/watch?v=2'));
+    for (const url of ['https://example.com', 'https://www.example.com/x', 'http://localhost:8080/']) assert.equal(chave(url), null, url);
+    assert.equal(chaveProjeto([]), null);
+});
+
+test('páginas do mesmo projeto ficam juntas, pela ordem em que foram publicadas', () => {
+    const p = (dono, desde, url, extra = {}) => ({ dono, desde, links: url ? [{ url }] : [], visitas: 2, downloads: null, repositorio: null, tags: [], pessoas: [{ github: dono }], ...extra });
+    const codigo = { repositorio: 'ana/jogo', downloads: 5 };
+    const [ana, rui, eva, outro, semLink] = [p('ana', '2026-02-02T10:00:00Z', 'https://jogo.pt', codigo), p('rui', '2026-02-01', 'http://jogo.pt/', { ...codigo, repositorio: 'Ana/Jogo' }), p('eva', '2026-02-02T09:00:00Z', 'https://jogo.pt', { downloads: 3, repositorio: 'eva/x', pessoas: [{ github: 'eva' }, { github: 'Ana' }] }), p('rui', '2026-02-05', 'https://jogo.pt'), p('ana', '2026-01-01')];
+    const juntos = juntar([ana, rui, eva, outro, semLink]);
+    const jogo = juntos.find(g => g.paginas.length > 1);
+    assert.deepEqual(jogo.paginas, [rui, eva, ana]);
+    assert.equal(juntos.length, 3, 'a segunda página da mesma pessoa e a que não tem link ficam sozinhas');
+    assert.equal(jogo.visitas, 6);
+    assert.equal(jogo.downloads, 8, 'o mesmo código só conta uma vez');
+    assert.deepEqual(jogo.pessoas.map(x => x.github), ['rui', 'eva', 'Ana']);
+});
+
+test('menu e páginas de um projeto com duas páginas', async () => {
+    const projeto = (nome, mais) => ({ publish: true, name: nome, links: [{ text: 'Play', url: 'https://jogo.pt' }], ...mais });
+    const raiz = await criar({
+        'repos/ana/jogo/project.json': projeto('Primeiro'), 'repos/rui/som/project.json': projeto('Segundo'), 'repos/rui/so/project.json': { publish: true, name: 'Sozinho' },
+        'aprovados.json': { pessoas: ['rui', 'ana'] },
+        'estado.json': { repos: {}, projetos: { 'ana/jogo': { desde: '2026-01-01', visitas: 3 }, 'rui/som': { desde: '2026-01-02', visitas: 4 } } }
+    });
+    const f = n => path.join(raiz, n);
+    const { projetos, paginas } = await gerar({ repos: f('repos'), saida: f('fora'), aprovados: f('aprovados.json'), estado: f('estado.json') });
+    assert.deepEqual([projetos.length, paginas.length], [2, 3]);
+    const ler = n => readFile(f(`fora/${n}index.html`), 'utf8');
+    const [menu, rui, so] = [await ler('projects/'), await ler('p/rui/som/'), await ler('p/rui/so/')];
+    assert.equal(menu.match(/class="monte/g).length, 1);
+    assert.ok(menu.indexOf('/p/ana/jogo/') < menu.indexOf('/p/rui/som/'));
+    assert.match(menu, /data-visitas="buildbyus\.github\.io\/ana\.jogo buildbyus\.github\.io\/rui\.som" data-n="3 4"[^>]*>7 visits/);
+    assert.match(rui, /<a href="\/p\/rui\/som\/" aria-current="page">/);
+    assert.match(rui, /class="numeros">[^]*?4 visits/, 'na página, só as visitas dela');
+    assert.doesNotMatch(so, /separadores|class="paginas"/);
+    const pessoa = await ler('people/rui/');
+    assert.ok(pessoa.indexOf('/p/rui/som/') < pessoa.indexOf('/p/ana/jogo/'), 'na página de uma pessoa, a dela está à frente');
 });
