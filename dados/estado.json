@@ -2,7 +2,8 @@
   "repos": {
     "goncalo-floro": "2026-12-25T11:39:58Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
-    "bernardoam05": "2026-12-25T02:18:39Z"
+    "bernardoam05": "2026-12-25T02:18:39Z",
+    "Apmds": "2026-12-25T12:05:43Z"
   },
   "projetos": {
     "goncalo-floro/easy-templates": {
@@ -13,13 +14,13 @@
     },
     "goncalo-floro/reaction-kingdom": {
       "desde": "2026-12-24",
-      "visitas": 6,
+      "visitas": 7,
       "aberturas": 0,
       "downloads": null
     },
     "ivan-horoshko/avonet-explorer": {
       "desde": "2026-12-25",
-      "visitas": 6,
+      "visitas": 7,
       "aberturas": 0,
       "downloads": null
     }
