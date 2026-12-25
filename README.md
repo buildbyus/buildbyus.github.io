@@ -20,10 +20,26 @@ Tudo se decide no [`aprovados.json`](aprovados.json). Assim que o alteras, o sit
 
 ### Aceitar uma pessoa
 
+Responde **`/aprovar`** no [pedido dela](https://github.com/buildbyus/buildbyus.github.io/issues). O repositório é criado, o convite enviado, a pessoa entra na lista e o pedido fecha-se sozinho.
+
+- Para alguém que não fez o pedido: `/aprovar @nome`, em qualquer pedido.
+- Para recusar, fecha o pedido.
+- Só obedece a administradores deste repositório.
+
+### A chave
+
+Para isto funcionar, o segredo `GESTAO_TOKEN` tem de ter uma chave do GitHub que possa criar repositórios na organização:
+
+1. [Cria a chave](https://github.com/settings/personal-access-tokens/new?name=Build+By+Us&target_name=buildbyus&expires_in=366&administration=write&contents=write). Em **Resource owner** escolhe `buildbyus`, e em **Repository access** escolhe **All repositories**. As permissões são **Administration** e **Contents**, em **Read and write**.
+2. [Guarda-a como segredo](https://github.com/buildbyus/buildbyus.github.io/settings/secrets/actions/new) com o nome `GESTAO_TOKEN`.
+
+A chave manda em toda a organização: não a mostres a ninguém nem a escrevas noutro sítio. Dura um ano. Quando expirar, o pedido responde a avisar.
+
+### Aceitar à mão
+
 1. [Cria o repositório dela a partir do modelo](https://github.com/new?template_owner=buildbyus&template_name=modelo&owner=buildbyus&visibility=public). O nome tem de ser **igual ao nome dela no GitHub**, e tem de ser público.
 2. Nesse repositório, em **Settings** e **Collaborators and teams**, convida-a com a permissão **Write**. Nunca **Admin**.
 3. Acrescenta o nome a `pessoas`, no `aprovados.json`.
-4. Responde ao pedido e fecha-o.
 
 Não a convides para a organização: basta o acesso ao repositório dela.
 
@@ -32,7 +48,7 @@ Não a convides para a organização: basta o acesso ao repositório dela.
 | O quê | Como |
 |---|---|
 | Um projeto | Põe `pessoa/pasta` em `projetos_bloqueados` |
-| Uma pessoa | Tira-a de `pessoas` e, se for preciso, tira-lhe o acesso ao repositório |
+| Uma pessoa | Escreve `/remover @nome` em qualquer pedido. O repositório dela não é apagado |
 | Uma menção | Põe o nome em `nao_mencionar` |
 
 ## Línguas

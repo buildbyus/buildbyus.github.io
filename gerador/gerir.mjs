@@ -1,0 +1,137 @@
+// Trata dos pedidos de acesso. Corre quando alguém abre um pedido ou lhe responde.
+//   /aprovar            cria o repo de quem pediu, convida-a e mostra-a no site
+//   /aprovar @maria     o mesmo, para outra pessoa
+//   /remover @maria     tira-a do site e tira-lhe o acesso (o repo não é apagado)
+// Só obedece a quem é administrador deste repositório.
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { nomeGithub } from './ler.mjs';
+
+const API = process.env.API_GITHUB || 'https://api.github.com';
+const ORGANIZACAO = 'buildbyus';
+const PRINCIPAL = `${ORGANIZACAO}/buildbyus.github.io`;
+const RESERVADOS = new Set(['modelo', 'buildbyus.github.io', '.github', ORGANIZACAO]);
+const espera = ms => new Promise(r => setTimeout(r, process.env.API_GITHUB ? 1 : ms));
+
+class Aviso extends Error {}
+
+async function github(metodo, caminho, { chave = process.env.GITHUB_TOKEN, corpo, aceitar = [] } = {}) {
+    const r = await fetch(`${API}/${caminho}`, {
+        method: metodo, signal: AbortSignal.timeout(30_000),
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': ORGANIZACAO, Authorization: `Bearer ${chave}`, ...(corpo && { 'Content-Type': 'application/json' }) },
+        body: corpo && JSON.stringify(corpo)
+    });
+    const dados = await r.json().catch(() => null);
+    if (!r.ok && !aceitar.includes(r.status)) {
+        console.log(`${metodo} ${caminho}: ${r.status} ${dados?.message || ''}`);
+        if (r.status === 401) throw new Aviso('A chave `GESTAO_TOKEN` não é válida ou já expirou. Cria uma nova e troca-a.');
+        if (r.status === 403) throw new Aviso(`A chave \`GESTAO_TOKEN\` não tem permissão para isto (${metodo} ${caminho.split('/')[0]}). Precisa de **Administration** e **Contents** em modo **Read and write**, para **All repositories**.`);
+        throw new Aviso(`O GitHub respondeu ${r.status} a \`${metodo} ${caminho}\`: ${dados?.message || 'sem explicação'}.`);
+    }
+    return { estado: r.status, dados };
+}
+
+export function lerOrdem(texto) {
+    const m = /^\s*\/(aprovar|approve|remover|remove)(?:\s+(@?[\w-]+))?\s*$/im.exec(texto || '');
+    if (!m) return null;
+    return { acao: /^a/i.test(m[1]) ? 'aprovar' : 'remover', nome: m[2] ? nomeGithub(m[2]) : null, invalido: Boolean(m[2]) && !nomeGithub(m[2]) };
+}
+
+async function mudarAprovados(mudar) {
+    const dados = JSON.parse(await readFile('aprovados.json', 'utf8'));
+    dados.pessoas = mudar(Array.isArray(dados.pessoas) ? dados.pessoas : []);
+    // O mesmo aspeto do ficheiro escrito à mão: uma lista por linha.
+    await writeFile('aprovados.json', `{\n${Object.entries(dados).map(([k, v]) => `  ${JSON.stringify(k)}: ${Array.isArray(v) ? `[${v.map(x => JSON.stringify(x)).join(', ')}]` : JSON.stringify(v)}`).join(',\n')}\n}\n`);
+    if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'mudou=true\n');
+}
+
+/** Põe o nome da pessoa no exemplo, para ela já ter uma coisa a menos para mudar. */
+async function personalizar(nome, chave) {
+    for (const ficheiro of ['my-project/project.json', 'my-project/page.md']) {
+        const caminho = `repos/${ORGANIZACAO}/${nome}/contents/${ficheiro}`;
+        for (let vez = 0; vez < 10; vez++) {
+            const { estado, dados } = await github('GET', caminho, { chave, aceitar: [404, 409] });
+            if (estado !== 200) { await espera(2000); continue; } // o GitHub ainda está a copiar o modelo
+            const antes = Buffer.from(dados.content, 'base64').toString();
+            const depois = antes.replaceAll('your-name', nome);
+            if (antes !== depois) await github('PUT', caminho, { chave, corpo: { message: 'Your name in the example', content: Buffer.from(depois).toString('base64'), sha: dados.sha } });
+            break;
+        }
+    }
+}
+
+async function aprovar(pedido, chave) {
+    const { estado, dados: pessoa } = await github('GET', `users/${pedido}`, { aceitar: [404] });
+    if (estado === 404 || pessoa.type !== 'User') throw new Aviso(`Não há nenhuma pessoa chamada \`${pedido}\` no GitHub.`);
+    const nome = pessoa.login;
+    if (RESERVADOS.has(nome.toLowerCase())) throw new Aviso(`O nome \`${nome}\` já é usado pelo site. Este caso tem de ser tratado à mão.`);
+
+    const repo = await github('GET', `repos/${ORGANIZACAO}/${nome}`, { chave, aceitar: [404] });
+    if (repo.estado === 404) {
+        await github('POST', `repos/${ORGANIZACAO}/modelo/generate`, { chave, corpo: { owner: ORGANIZACAO, name: nome, description: `${nome} on Build By Us`, private: false } });
+        await personalizar(nome, chave);
+    }
+    const convite = await github('PUT', `repos/${ORGANIZACAO}/${nome}/collaborators/${nome}`, { chave, corpo: { permission: 'push' } });
+    await mudarAprovados(pessoas => pessoas.some(p => p.toLowerCase() === nome.toLowerCase()) ? pessoas : [...pessoas, nome]);
+    const url = `https://github.com/${ORGANIZACAO}/${nome}`;
+    return `Welcome, @${nome}! 🎉
+
+${convite.estado === 201 ? `1. **[Accept the invite](${url}/invitations)** (you also got it by email).\n2. Open` : '1. Open'} **[your space](${url})** and follow the instructions there.
+
+Your project shows up on the site a few minutes after you change \`"publish"\` to \`true\`.
+
+---
+
+Bem-vindo(a)! ${convite.estado === 201 ? `Aceita o [convite](${url}/invitations) e depois abre` : 'Abre'} o [teu espaço](${url}). As instruções em português estão [aqui](${url}/blob/main/README.pt.md).`;
+}
+
+async function remover(nome, chave) {
+    const antes = JSON.parse(await readFile('aprovados.json', 'utf8')).pessoas;
+    const certo = antes.find(p => p.toLowerCase() === nome.toLowerCase());
+    if (!certo) throw new Aviso(`\`${nome}\` não está na lista de pessoas aprovadas.`);
+    await mudarAprovados(pessoas => pessoas.filter(p => p !== certo));
+    await github('DELETE', `repos/${ORGANIZACAO}/${certo}/collaborators/${certo}`, { chave, aceitar: [404] });
+    // Um convite que ainda não foi aceite também deixa de valer.
+    const { estado, dados } = await github('GET', `repos/${ORGANIZACAO}/${certo}/invitations`, { chave, aceitar: [404] });
+    if (estado === 200) for (const c of dados) if (c.invitee?.login?.toLowerCase() === certo.toLowerCase()) await github('DELETE', `repos/${ORGANIZACAO}/${certo}/invitations/${c.id}`, { chave, aceitar: [404] });
+    return `\`${certo}\` saiu do site e deixou de ter acesso. O repositório continua em https://github.com/${ORGANIZACAO}/${certo}. Se quiseres mesmo apagá-lo, é nas definições dele.`;
+}
+
+export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quemEscreveu, texto, chave }) {
+    const issue = `repos/${PRINCIPAL}/issues/${numero}`;
+    const responder = corpo => github('POST', `${issue}/comments`, { corpo: { body: corpo } });
+
+    if (evento === 'issues' && acao === 'opened') {
+        if (!/^access request/i.test(titulo || '')) return 'nada';
+        await responder(`Thanks! Your request will be looked at soon. You'll get an answer here. / Obrigado! O teu pedido vai ser visto em breve, e a resposta aparece aqui.
+
+<sub>Para aprovar, um administrador responde \`/aprovar\`. Para recusar, basta fechar o pedido.</sub>`);
+        return 'recebido';
+    }
+    if (evento !== 'issue_comment') return 'nada';
+    const ordem = lerOrdem(texto);
+    if (!ordem) return 'nada';
+    const { estado, dados } = await github('GET', `repos/${PRINCIPAL}/collaborators/${quemEscreveu}/permission`, { aceitar: [403, 404] });
+    if (estado !== 200 || dados.permission !== 'admin') { console.log(`${quemEscreveu} não é administrador.`); return 'sem permissão'; }
+
+    try {
+        if (!chave) throw new Aviso('Falta a chave `GESTAO_TOKEN` nos segredos deste repositório. Os passos estão no [README](https://github.com/buildbyus/buildbyus.github.io#a-chave).');
+        if (ordem.invalido || (ordem.acao === 'remover' && !ordem.nome)) throw new Aviso('Escreve o nome no GitHub, por exemplo `/remover @maria`.');
+        const nome = ordem.nome || autorDoPedido;
+        await responder(ordem.acao === 'aprovar' ? await aprovar(nome, chave) : await remover(nome, chave));
+        if (ordem.acao === 'aprovar') await github('PATCH', issue, { corpo: { state: 'closed', state_reason: 'completed' } });
+        return ordem.acao;
+    } catch (erro) {
+        await responder(`⚠️ ${erro instanceof Aviso ? erro.message : 'Correu mal, e não sei porquê. Os pormenores estão no separador Actions.'}`);
+        if (!(erro instanceof Aviso)) throw erro;
+        process.exitCode = 1;
+        return 'erro';
+    }
+}
+
+if (process.env.GITHUB_EVENT_PATH && process.argv[1]?.endsWith('gerir.mjs')) {
+    const e = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    console.log(await tratar({
+        evento: process.env.GITHUB_EVENT_NAME, acao: e.action, numero: e.issue.number, titulo: e.issue.title, autorDoPedido: e.issue.user.login,
+        quemEscreveu: e.sender.login, texto: e.comment?.body, chave: process.env.GESTAO_TOKEN
+    }));
+}

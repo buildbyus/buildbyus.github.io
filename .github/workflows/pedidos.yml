@@ -1,0 +1,49 @@
+name: Pedidos
+
+# Responde aos pedidos de acesso. Um administrador escreve /aprovar no pedido e o resto faz-se sozinho.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write # aprovados.json
+  issues: write # responder e fechar
+  actions: write # mandar publicar o site
+
+concurrency:
+  group: pedidos
+  cancel-in-progress: false
+
+jobs:
+  tratar:
+    if: github.event_name == 'issues' || (!github.event.issue.pull_request && startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: gerir
+        run: node gerador/gerir.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GESTAO_TOKEN: ${{ secrets.GESTAO_TOKEN }}
+      - name: Guardar e publicar
+        if: always() && steps.gerir.outputs.mudou == 'true'
+        run: |
+          git add aprovados.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Atualiza as pessoas aprovadas"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          gh workflow run publicar.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
