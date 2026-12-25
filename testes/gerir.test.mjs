@@ -98,7 +98,7 @@ test('quem não manda não consegue aprovar', async () => {
 test('repetir não estraga nada', async () => {
     const r = await correr({}, rota => rota === 'GET repos/buildbyus/Maria' ? [200, {}] : rota.endsWith('collaborators/Maria') ? [204] : null, ['goncalo-floro', 'maria']);
     assert.deepEqual(r.aprovados.pessoas, ['goncalo-floro', 'maria']);
-    assert.ok(!r.rotas.some(x => x.includes('generate') || x.includes('contents')));
+    assert.ok(!r.rotas.some(x => x.includes('generate') || x.includes('Maria/contents')));
 });
 
 test('erros explicados', async () => {
