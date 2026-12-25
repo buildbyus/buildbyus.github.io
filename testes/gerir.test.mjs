@@ -80,7 +80,7 @@ test('aprovar cria o repo, convida, põe na lista e fecha o pedido', async () =>
 
 test('a página da organização mostra as pessoas, e uma falha aí não estraga a aprovação', async () => {
     await correr();
-    assert.match(pagina(), /^antes\n<!-- pessoas -->\n<a href="[^"]+\/people\/goncalo-floro\/">.*\n<a href="[^"]+\/people\/Maria\/">.*\n<!-- \/pessoas -->\ndepois$/);
+    assert.match(pagina(), /^antes\n<!-- pessoas -->\n<a href="https:\/\/github\.com\/goncalo-floro">.*\n<a href="https:\/\/github\.com\/Maria">.*\n<!-- \/pessoas -->\ndepois$/);
     await correr({ texto: '/remover @maria' }, null, ['goncalo-floro', 'Maria']);
     assert.ok(!pagina().includes('Maria') && !pagina().includes('velho'));
     const r = await correr({}, rota => rota === `GET ${PAGINA}` ? [403, { message: 'no' }] : null);

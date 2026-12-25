@@ -45,8 +45,8 @@ async function mudarAprovados(mudar) {
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'mudou=true\n');
 }
 
-/** As caras que aparecem em github.com/buildbyus, cada uma com link para a página da pessoa no site. */
-export const caras = pessoas => pessoas.map(p => `<a href="https://buildbyus.github.io/people/${p}/"><img src="https://github.com/${p}.png?size=128" width="64" height="64" alt="${p}" title="${p}"></a>`).join('\n');
+/** As caras que aparecem em github.com/buildbyus, cada uma com link para o perfil da pessoa no GitHub. */
+export const caras = pessoas => pessoas.map(p => `<a href="https://github.com/${p}"><img src="https://github.com/${p}.png?size=128" width="64" height="64" alt="${p}" title="${p}"></a>`).join('\n');
 
 /** Atualiza as caras na página da organização. Se falhar, a aprovação vale na mesma. */
 async function atualizarPagina(chave) {
