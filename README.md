@@ -74,7 +74,7 @@ Cada visitante guarda os seus com o coração, e aparecem na página inicial. Fi
 
 ## Quando se atualiza
 
-- De 10 em 10 minutos, vê se algum repositório mudou. Se não mudou, não faz nada.
+- De 15 em 15 minutos, vê se algum repositório mudou. Se não mudou, não faz nada.
 - Uma vez por dia, atualiza os downloads e a cópia das visitas.
 - Para atualizar já: **Actions**, **Publicar**, **Run workflow**.
 
@@ -82,7 +82,7 @@ Nas definições do repositório, em **Pages**, a opção **Source** tem de esta
 
 As visitas são contadas pelo [Abacus](https://v2.jasoncameron.dev/abacus/), um serviço externo gratuito, uma por sessão. É fácil inflacioná-las, por isso são só uma indicação. Os downloads são os dos ficheiros anexados às releases do GitHub.
 
-O agendamento do GitHub falha muito, por isso quem dá a ordem de 10 em 10 minutos é o [cron-job.org](https://console.cron-job.org), com um `POST` para:
+O agendamento do GitHub falha muito, por isso quem dá a ordem de 15 em 15 minutos é o [cron-job.org](https://console.cron-job.org), com um `POST` para:
 
 - **URL:** `https://api.github.com/repos/buildbyus/buildbyus.github.io/actions/workflows/publicar.yml/dispatches`
 - **Cabeçalhos:** `Authorization: Bearer <chave>` e `Accept: application/vnd.github+json`
