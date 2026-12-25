@@ -16,10 +16,10 @@ async function android() {
     const p = contexto.pages()[0] || await contexto.newPage();
     const [largura, altura] = (await aparelho.shell('wm size')).toString().match(/(\d+)x(\d+)/).slice(1).map(Number);
     return {
-        nome: `Android ${(await aparelho.shell('getprop ro.build.version.release')).toString().trim()}`,
+        nome: `Android ${(await aparelho.shell('getprop ro.build.version.release')).toString().trim()}, Chrome ${contexto.browser()?.version() || (await p.evaluate('navigator.userAgent')).match(/Chrome\/(\d+)/)[1]}`,
         abrir: url => p.goto(url), avaliar: js => p.evaluate(js),
         // O dedo é do próprio Android, não do browser.
-        dedo: async (x1, y1, x2, y2) => { await aparelho.shell(`input swipe ${[x1 * largura, y1 * altura, x2 * largura, y2 * altura].map(Math.round).join(' ')} 180`); },
+        dedo: async (x1, y1, x2, y2) => { await aparelho.shell(`input swipe ${[x1 * largura, y1 * altura, x2 * largura, y2 * altura].map(Math.round).join(' ')} 300`); },
         foto: async f => { await writeFile(f, await aparelho.screenshot()); },
         fechar: () => aparelho.close()
     };
@@ -41,7 +41,7 @@ async function iphone() {
         dedo: async (x1, y1, x2, y2) => {
             const [l, a] = await avaliar('[innerWidth, innerHeight]');
             const em = (x, y, duration) => ({ type: 'pointerMove', duration, origin: 'viewport', x: Math.round(x * l), y: Math.round(y * a) });
-            await pedir('POST', `${s}/actions`, { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [em(x1, y1, 0), { type: 'pointerDown', button: 0 }, em(x2, y2, 180), { type: 'pointerUp', button: 0 }] }] });
+            await pedir('POST', `${s}/actions`, { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [em(x1, y1, 0), { type: 'pointerDown', button: 0 }, em(x2, y2, 300), { type: 'pointerUp', button: 0 }] }] });
         },
         foto: async f => { execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', f]); },
         fechar: () => pedir('DELETE', s)
@@ -66,7 +66,7 @@ try {
         n += passo;
         for (let vez = 1; vez <= 3; vez++) {
             await t.avaliar('toques.length = 0');
-            await (passo > 0 ? t.dedo(0.85, 0.6, 0.15, 0.6) : t.dedo(0.15, 0.6, 0.85, 0.6));
+            await (passo > 0 ? t.dedo(0.92, 0.6, 0.08, 0.6) : t.dedo(0.08, 0.6, 0.92, 0.6));
             await espera(1500);
             if (await t.avaliar('toques.length')) break;
             console.log('--  o emulador perdeu um toque, repete'); // a página não chegou a saber dele
