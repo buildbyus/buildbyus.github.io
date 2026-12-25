@@ -156,7 +156,7 @@ export async function tratar({ evento, acao, numero, autorDoPedido, titulo, quem
     if (estado !== 200 || dados.permission !== 'admin') { console.log(`${quemEscreveu} não é administrador.`); return 'sem permissão'; }
 
     try {
-        if (!chave) throw new Aviso('Falta a chave `GESTAO_TOKEN` nos segredos deste repositório. Os passos estão no [README](https://github.com/buildbyus/buildbyus.github.io#a-chave).');
+        if (!chave) throw new Aviso('Falta a chave `GESTAO_TOKEN` nos segredos deste repositório. Os passos estão [aqui](https://github.com/buildbyus/buildbyus.github.io/blob/main/MANUTENCAO.md#a-chave-das-aprovações).');
         if (ordem.invalido || (ordem.acao === 'remover' && !ordem.nome)) throw new Aviso('Escreve o nome no GitHub, por exemplo `/remover @maria`.');
         const nome = ordem.nome || autorDoPedido;
         await responder(await { aprovar, convite: convidar, remover }[ordem.acao](nome, chave));
