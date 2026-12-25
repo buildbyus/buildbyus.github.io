@@ -59,6 +59,20 @@ const caminho = 'location.pathname';
 try {
     await t.abrir(`${site}/p/ana/jogo/`);
     await ate("document.querySelectorAll('.paginas.prontas > article').length", 4, 'as quatro páginas juntaram-se');
+    await t.avaliar("(() => { window.r = []; const n = () => Math.round(performance.now() % 100000); for (const e of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(e, v => r.push([n(), e.slice(5), Math.round(v.changedTouches[0].clientX)].join(' ')), { passive: true }); document.querySelector('.paginas').addEventListener('scroll', v => r.push(n() + ' s ' + Math.round(v.target.scrollLeft))); for (const q of ['.paginas', '.moldura', '.barra', 'body']) new ResizeObserver(x => r.push(n() + ' ' + q + ' ' + Math.round(x[0].contentRect.width) + 'x' + Math.round(x[0].contentRect.height))).observe(document.querySelector(q)); })()");
+    let falhas = 0, onde = 0, dir = 1;
+    for (let i = 0; i < 45; i++) {
+        if (onde + dir > 3 || onde + dir < 0) dir = -dir;
+        await t.avaliar('r.length = 0');
+        await (dir > 0 ? t.dedo(0.85, 0.6, 0.15, 0.6) : t.dedo(0.15, 0.6, 0.85, 0.6));
+        await espera(2500);
+        const agora = ['/p/ana/jogo/', '/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/'].indexOf(await t.avaliar(caminho));
+        const mal = agora !== onde + dir;
+        if (mal) falhas++;
+        if (mal || i < 3) console.log('RASTO', i, mal ? 'MAL' : 'bem', onde, '->', agora, await t.avaliar('JSON.stringify(r)'));
+        onde = agora;
+    }
+    console.log('RASTO falhas', falhas);
     await t.avaliar("(window.toques = [], ['touchstart', 'touchend', 'touchcancel'].map(n => addEventListener(n, () => toques.push(n), { passive: true })).length)");
     const PAGINAS = ['/p/ana/jogo/', '/p/rui/som/', '/p/rui/letra/', '/p/eva/arte/'];
     let n = 0;
