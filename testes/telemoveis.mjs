@@ -11,6 +11,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 async function android() {
     const { _android } = await import('playwright');
     const [aparelho] = await _android.devices();
+    await aparelho.shell('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); // senão o Chrome tapa a página a pedi-la
     const contexto = await aparelho.launchBrowser();
     const p = contexto.pages()[0] || await contexto.newPage();
     const [largura, altura] = (await aparelho.shell('wm size')).toString().match(/(\d+)x(\d+)/).slice(1).map(Number);
