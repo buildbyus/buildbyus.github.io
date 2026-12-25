@@ -83,7 +83,9 @@ test('a página da organização mostra as pessoas, e uma falha aí não estraga
     assert.match(pagina(), /^antes\n<!-- pessoas -->\n<a href="https:\/\/github\.com\/goncalo-floro">.*\n<a href="https:\/\/github\.com\/Maria">.*\n<!-- \/pessoas -->\ndepois$/);
     await correr({ texto: '/remover @maria' }, null, ['goncalo-floro', 'Maria']);
     assert.ok(!pagina().includes('Maria') && !pagina().includes('velho'));
-    const r = await correr({}, rota => rota === `GET ${PAGINA}` ? [403, { message: 'no' }] : null);
+    const { log } = console;
+    console.log = () => {}; // no GitHub, o aviso apareceria como se fosse verdadeiro
+    const r = await correr({}, rota => rota === `GET ${PAGINA}` ? [403, { message: 'no' }] : null).finally(() => { console.log = log; });
     assert.equal(r.resultado, 'aprovar');
 });
 
