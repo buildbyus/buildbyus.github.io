@@ -1,4 +1,5 @@
 {
+  "completo": "2026-12-25T14:01:55.644Z",
   "repos": {
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -10,19 +11,25 @@
       "desde": "2026-12-24",
       "visitas": 12,
       "aberturas": 0,
-      "downloads": 4
+      "downloads": 4,
+      "nome": "Easy Templates",
+      "chave": "goncalo-floro.github.io/easy_templates"
     },
     "goncalo-floro/reaction-kingdom": {
       "desde": "2026-12-24",
-      "visitas": 8,
-      "aberturas": 0,
-      "downloads": null
+      "visitas": 9,
+      "aberturas": 1,
+      "downloads": null,
+      "nome": "Reaction Kingdom",
+      "chave": "reaction-kingdom.netlify.app"
     },
     "ivan-horoshko/avonet-explorer": {
       "desde": "2026-12-25",
       "visitas": 7,
       "aberturas": 0,
-      "downloads": null
+      "downloads": null,
+      "nome": "AVONET Explorer",
+      "chave": "ivan-horoshko.github.io/AVONET_Explorer"
     }
   },
   "ausentes": {}
