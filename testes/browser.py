@@ -34,6 +34,28 @@ def criar(pasta):
     return os.path.join(pasta, "site")
 
 
+def textos_antigos(playwright, nome, site):
+    """Quem tem guardado um lingua.js antigo, sem uma hashtag nova, tem de ver a página na mesma."""
+    browser = getattr(playwright, nome).launch()
+    p = browser.new_page(locale="pt-PT")
+
+    def responder(rota):
+        caminho = rota.request.url.split("buildbyus.github.io", 1)[1].split("?")[0]
+        ficheiro = site + caminho + ("index.html" if caminho.endswith("/") else "")
+        if caminho == "/lingua.js":
+            with open(ficheiro, encoding="utf-8") as f:
+                texto = f.read()
+            assert "tag:game" in texto
+            return rota.fulfill(body=texto.replace("tag:game", "tag:antiga").replace('"quem_fez"', '"outro"'), content_type="text/javascript")
+        rota.fulfill(path=ficheiro) if os.path.isfile(ficheiro) else rota.fulfill(status=404)
+    p.route("**/*", lambda r: r.fulfill(status=404))
+    p.route(SITE + "/**", responder)
+    p.goto(SITE + "/p/ana/jogo/")
+    expect(p.locator("h1")).to_be_visible()
+    expect(p.locator(".etiquetas a").first).to_have_text("#game")  # fica em inglês, como veio
+    browser.close()
+
+
 def experimentar(playwright, nome, site):
     browser = getattr(playwright, nome).launch()
     erros, contados = [], []
@@ -116,3 +138,4 @@ if __name__ == "__main__":
         feito = criar(temporaria)
         for qual in sys.argv[1:] or ["chromium", "firefox", "webkit"]:
             experimentar(pw, qual, feito)
+            textos_antigos(pw, qual, feito)

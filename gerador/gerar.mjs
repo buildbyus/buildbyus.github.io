@@ -1,4 +1,5 @@
 // Gera o site todo para a pasta publico/, a partir de repos/, aprovados.json e dados/estado.json.
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,6 +28,9 @@ function versoes(textos, etiqueta = 'span', formato = e) {
     return `<${etiqueta} data-versoes>${pares.map(p => um(p, p[0] !== mostrar)).join('')}</${etiqueta}>`;
 }
 const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Vai no endereço: quem tem a versão antiga guardada no browser não a pode juntar a uma página nova.
+const ENDERECOS = { css: '', lingua: '' };
+const versao = texto => createHash('sha256').update(texto).digest('hex').slice(0, 10);
 const foto = (github, tamanho) => `https://github.com/${encodeURIComponent(github)}.png?size=${tamanho}`;
 
 /** Preto ou branco, o que se ler melhor por cima da cor. */
@@ -61,9 +65,9 @@ function pagina({ titulo, nome, descricao, caminho, corpo, atual = '', imagem = 
 <meta name="theme-color" content="#1e3550">
 <link rel="icon" href="/icone.svg" type="image/svg+xml">
 <link rel="preload" href="/fontes/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v=${ENDERECOS.css}">
 <link rel="expect" href="#fim" blocking="render">
-<script src="/lingua.js"></script>
+<script src="/lingua.js?v=${ENDERECOS.lingua}"></script>
 <script src="/passagem.js"></script>
 <script src="/site.js" type="module"></script>
 </head>
@@ -130,7 +134,10 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
     for (const p of paginas) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.add(p.projeto);
     const dasTags = textosDas([...new Set(paginas.flatMap(p => p.tags))]);
     const textos = Object.fromEntries(Object.entries(TEXTOS).map(([l, x]) => [l, { ...x, ...dasTags[l] }]));
-    await writeFile(path.join(saida, 'lingua.js'), (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(textos)));
+    const lingua = (await readFile(new URL('./lingua.js', import.meta.url), 'utf8')).replace('__LINGUAS__', () => JSON.stringify(LINGUAS)).replace('__TEXTOS__', () => JSON.stringify(textos));
+    await writeFile(path.join(saida, 'lingua.js'), lingua);
+    ENDERECOS.lingua = versao(lingua);
+    ENDERECOS.css = versao(await readFile(new URL('../site/site.css', import.meta.url)));
     const nomeDe = x => x.nome || pessoas.get(x.github?.toLowerCase())?.perfil?.nome || x.github;
     const paginaDe = github => `/people/${github.toLowerCase()}/`;
     const mencao = nome => {
