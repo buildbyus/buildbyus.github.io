@@ -51,8 +51,9 @@ def textos_antigos(playwright, nome, site):
     p.route("**/*", lambda r: r.fulfill(status=404))
     p.route(SITE + "/**", responder)
     p.goto(SITE + "/p/ana/jogo/")
-    expect(p.locator("h1")).to_be_visible()
-    expect(p.locator(".etiquetas a").first).to_have_text("#game")  # fica em inglês, como veio
+    expect(p.locator("article.atual h1")).to_be_visible()
+    expect(p.locator("article.atual .etiquetas a").first).to_have_text("#game")  # fica em inglês, como veio
+    print(f"OK {nome}, com textos antigos", flush=True)
     browser.close()
 
 
