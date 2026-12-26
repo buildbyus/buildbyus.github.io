@@ -1,5 +1,5 @@
 {
-  "completo": "2026-12-25T23:36:31.551Z",
+  "completo": "2026-12-26T11:38:52.268Z",
   "repos": {
     "goncalo-floro": "2026-12-25T12:09:16Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -33,7 +33,7 @@
     },
     "apmds/operation-spin": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 5,
+      "visitas": 6,
       "aberturas": 1,
       "downloads": 9,
       "nome": "Operation Spin",
@@ -45,7 +45,7 @@
     },
     "apmds/tpj": {
       "desde": "2026-12-25T15:15:48.173Z",
-      "visitas": 4,
+      "visitas": 7,
       "aberturas": 0,
       "downloads": null,
       "nome": "Hidey Pew Pew",
