@@ -1,7 +1,7 @@
 {
-  "completo": "2026-12-26T11:38:52.268Z",
+  "completo": "2026-12-26T18:46:45.526Z",
   "repos": {
-    "goncalo-floro": "2026-12-25T12:09:16Z",
+    "goncalo-floro": "2026-12-26T18:46:24Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
     "Apmds": "2026-12-25T15:08:17Z"
@@ -9,15 +9,23 @@
   "projetos": {
     "goncalo-floro/easy-templates": {
       "desde": "2026-12-24",
-      "visitas": 13,
+      "visitas": 14,
       "aberturas": 0,
-      "downloads": 4,
+      "downloads": 6,
       "nome": "Easy Templates",
       "chave": "goncalo-floro.github.io/easy_templates"
     },
+    "goncalo-floro/platformer": {
+      "desde": "2026-12-26T18:46:45.526Z",
+      "visitas": 0,
+      "aberturas": 0,
+      "downloads": null,
+      "nome": "Platformer",
+      "chave": "goncalo-floro.github.io/easytp-platformer"
+    },
     "goncalo-floro/reaction-kingdom": {
       "desde": "2026-12-24",
-      "visitas": 9,
+      "visitas": 10,
       "aberturas": 1,
       "downloads": null,
       "nome": "Reaction Kingdom",
@@ -33,8 +41,8 @@
     },
     "apmds/operation-spin": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 6,
-      "aberturas": 1,
+      "visitas": 9,
+      "aberturas": 2,
       "downloads": 9,
       "nome": "Operation Spin",
       "chave": "apmds.itch.io/operation-spin",
@@ -45,7 +53,7 @@
     },
     "apmds/tpj": {
       "desde": "2026-12-25T15:15:48.173Z",
-      "visitas": 7,
+      "visitas": 10,
       "aberturas": 0,
       "downloads": null,
       "nome": "Hidey Pew Pew",
