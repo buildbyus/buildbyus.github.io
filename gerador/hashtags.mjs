@@ -10,6 +10,7 @@ export const GRUPOS = {
         site: ['website', 'site', 'sitio', 'site', 'website', 'websites', 'sites', 'pagina'],
         app: ['app', 'app', 'app', 'appli', 'app', 'apps', 'aplicacao', 'aplicação', 'application'],
         tool: ['tool', 'ferramenta', 'herramienta', 'outil', 'werkzeug', 'tools', 'ferramentas', 'utilitario'],
+        extension: ['extension', 'extensão', 'extensión', 'extension', 'erweiterung', 'extensions', 'extensões', 'plugin', 'plugins', 'addon', 'add-on', 'subferramenta', 'subferramentas'],
         library: ['library', 'biblioteca', 'biblioteca', 'bibliothèque', 'bibliothek', 'lib', 'package', 'framework'],
         bot: ['bot', 'bot', 'bot', 'bot', 'bot', 'bots', 'chatbot'],
         music: ['music', 'música', 'música', 'musique', 'musik', 'song', 'som', 'audio'],
