@@ -1,7 +1,7 @@
 {
-  "completo": "2026-12-27T15:40:10.693Z",
+  "completo": "2026-12-27T17:18:31.046Z",
   "repos": {
-    "goncalo-floro": "2026-12-27T15:39:23Z",
+    "goncalo-floro": "2026-12-27T17:18:15Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
     "Apmds": "2026-12-25T15:08:17Z"
@@ -17,7 +17,7 @@
     },
     "goncalo-floro/platformer": {
       "desde": "2026-12-26T18:46:45.526Z",
-      "visitas": 5,
+      "visitas": 6,
       "aberturas": 1,
       "downloads": null,
       "nome": "Platformer",
@@ -30,6 +30,14 @@
       "downloads": null,
       "nome": "Reaction Kingdom",
       "chave": "reaction-kingdom.netlify.app"
+    },
+    "goncalo-floro/sites": {
+      "desde": "2026-12-27T17:18:31.046Z",
+      "visitas": 0,
+      "aberturas": 0,
+      "downloads": null,
+      "nome": "Sites",
+      "chave": "goncalo-floro.github.io/easytp-sites"
     },
     "ivan-horoshko/avonet-explorer": {
       "desde": "2026-12-25",
