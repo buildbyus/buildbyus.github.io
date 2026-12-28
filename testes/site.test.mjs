@@ -210,6 +210,26 @@ test('páginas do mesmo projeto ficam juntas, pela ordem em que foram publicadas
     assert.deepEqual(jogo.pessoas.map(x => x.github), ['rui', 'eva', 'Ana']);
 });
 
+test('as subferramentas aparecem na página do projeto a que pertencem', async () => {
+    const raiz = await criar({
+        'repos/ana/base/projeto.json': { nome: 'Base', links: [{ texto: 'Abrir', url: 'https://base.pt' }] },
+        'repos/ana/extra/project.json': { name: 'Extra', part_of: 'base' },
+        'repos/ana/perdida/projeto.json': { nome: 'Perdida', parte_de: 'nada' },
+        'repos/rui/alheia/projeto.json': { nome: 'Alheia', parte_de: 'base' },
+        'aprovados.json': { pessoas: ['ana', 'rui'] }, 'estado.json': { projetos: {} }
+    });
+    const { avisos } = await gerar({ repos: path.join(raiz, 'repos'), saida: path.join(raiz, 'site'), aprovados: path.join(raiz, 'aprovados.json'), estado: path.join(raiz, 'estado.json') });
+    const ler = id => readFile(path.join(raiz, 'site/p', id, 'index.html'), 'utf8');
+    const [base, extra, alheia] = await Promise.all(['ana/base', 'ana/extra', 'rui/alheia'].map(ler));
+    const seccao = base.split('data-t="subferramentas"')[1].split('</section>')[0];
+    assert.match(seccao, /Extra/);
+    assert.doesNotMatch(seccao, /Alheia|Perdida/, 'ninguém se junta ao projeto de outra pessoa');
+    assert.equal(base.split('href="/p/ana/extra/"').length, 2, 'não se repete em Mais projetos');
+    assert.match(extra.split('data-t="faz_parte"')[1], /^[^]{0,40}<p><a href="\/p\/ana\/base\/"/);
+    assert.doesNotMatch(extra + alheia, /data-t="subferramentas"/);
+    assert.deepEqual(avisos.map(a => a.onde).sort(), ['alheia', 'perdida']);
+});
+
 test('menu e páginas de um projeto com duas páginas', async () => {
     const projeto = (nome, mais) => ({ publish: true, name: nome, links: [{ text: 'Play', url: 'https://jogo.pt' }], ...mais });
     const raiz = await criar({

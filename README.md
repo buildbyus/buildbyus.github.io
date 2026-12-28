@@ -39,6 +39,10 @@ Se houver mais do que uma página do mesmo projeto, da mesma pessoa ou de pessoa
 
 Se alguém se juntar a um projeto que não é seu, esconde a página com `/esconder`.
 
+## Subferramentas
+
+Um projeto que faz parte de outro diz isso no `projeto.json`, com o nome da pasta do principal: `"parte_de": "easy-templates"`. Aparece sozinho numa secção na página do principal, e fica com um link de volta. Só vale entre projetos da mesma pessoa.
+
 ## Quando se atualiza
 
 Sozinho, de 15 em 15 minutos, se alguém tiver mudado alguma coisa. Para atualizar já: [Publicar](https://github.com/buildbyus/buildbyus.github.io/actions/workflows/publicar.yml), **Run workflow**.

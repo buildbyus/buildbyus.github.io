@@ -130,6 +130,14 @@ export async function gerar({ repos = 'repos', saida = 'publico', aprovados = 'a
             paginas.push(p);
         }
     }
+    // Uma subferramenta diz, em parte_de, a pasta do projeto a que pertence. Só vale entre projetos da mesma pessoa.
+    for (const p of paginas) {
+        p.partes ??= [];
+        if (!p.parteDe) continue;
+        const mae = paginas.find(x => x !== p && x.dono === p.dono && (x.slug === p.parteDe || x.antigos.includes(`${p.dono.toLowerCase()}/${p.parteDe}`)));
+        if (mae) { p.mae = mae; (mae.partes ??= []).push(p); }
+        else avisos.push({ dono: p.dono, onde: p.slug, mensagem: { en: `"part_of" must be the name of another of your folders. There is no "${p.parteDe}".`, pt: `"parte_de" tem de ser o nome de outra pasta tua. Não há "${p.parteDe}".` } });
+    }
     const projetos = juntar(paginas); // cada projeto tem uma página, ou várias se mais do que uma pessoa o publicou
     for (const p of paginas) for (const x of p.pessoas) if (x.github) pessoa(x.github).projetos.add(p.projeto);
     const dasTags = textosDas([...new Set(paginas.flatMap(p => p.tags))]);
@@ -252,9 +260,10 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
 
     // ---------- mini páginas ----------
     // Primeiro os que têm mais hashtags em comum, depois os mais recentes.
+    const partesDe = p => [...new Set(p.projeto.paginas.flatMap(x => x.partes).map(x => x.projeto))].filter(g => g !== p.projeto);
     const vizinhos = p => {
         const comuns = g => g.tags.filter(tag => p.tags.includes(tag)).length;
-        return recentes.filter(g => g !== p.projeto).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
+        return recentes.filter(g => g !== p.projeto && !partesDe(p).includes(g)).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
     };
     // Em cima, as pessoas; por baixo, as páginas da pessoa que se está a ver, se alguma tiver mais do que uma.
     const separadores = (p, irmas) => {
@@ -285,7 +294,7 @@ ${p.capa ? `<img class="capa" src="${p.prontas.get(p.capa).src}" alt="" width="$
 <div class="texto">${texto || t('p', 'sem_texto', null, 'class="apagado"')}</div>
 <aside>
 <section>${t('h2', 'quem_fez')}<ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
-<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}${aberturas(p)}</p></section>
+${p.mae ? `<section>${t('h2', 'faz_parte')}<p><a href="${p.mae.url}" translate="no">${e(p.mae.nome)}</a></p></section>\n` : ''}<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}${aberturas(p)}</p></section>
 ${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">${nomeTag(tag)}</a>`).join(' ')}</p></section>` : ''}
 <section class="acoes">${coracao(p, t('span', 'favorito'))}${p.repositorio ? t('a', 'ver_codigo', null, `href="https://github.com/${e(p.repositorio)}" rel="noopener"`) : ''}
 ${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar hidden')}
@@ -293,7 +302,8 @@ ${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.ym
 </aside>
 </div>
 </article>${irmas.length > 1 ? '</div>' : ''}
-${vizinhos(p).length ? `<section class="vizinhos">${t('h2', 'mais_projetos')}<ul class="manta">${vizinhos(p).map(g => quadrado(g)).join('')}</ul></section>` : ''}`
+${partesDe(p).length ? `<section class="vizinhos">${t('h2', 'subferramentas')}<ul class="manta">${partesDe(p).map(g => quadrado(g)).join('')}</ul></section>
+` : ''}${vizinhos(p).length ? `<section class="vizinhos">${t('h2', 'mais_projetos')}<ul class="manta">${vizinhos(p).map(g => quadrado(g)).join('')}</ul></section>` : ''}`
         }));
     }
 

@@ -61,6 +61,8 @@ const LINHAS = {
     partilhar: ['Share', 'Partilhar', 'Compartir', 'Partager', 'Teilen'],
     copiado: ['Link copied', 'Link copiado', 'Enlace copiado', 'Lien copié', 'Link kopiert'],
     sem_texto: ['Nothing else has been written about this project yet.', 'Ainda não há mais nada escrito sobre este projeto.', 'Todavía no hay nada más escrito sobre este proyecto.', 'Rien d’autre n’a encore été écrit sur ce projet.', 'Über dieses Projekt wurde noch nichts weiter geschrieben.'],
+    subferramentas: ['Sub-tools', 'Subferramentas', 'Subherramientas', 'Sous-outils', 'Unterwerkzeuge'],
+    faz_parte: ['Part of', 'Faz parte de', 'Forma parte de', 'Fait partie de', 'Teil von'],
     mais_projetos: ['More projects', 'Mais projetos', 'Más proyectos', 'Plus de projets', 'Weitere Projekte'],
     ampliar: ['Enlarge image: {nome}', 'Ampliar imagem: {nome}', 'Ampliar imagen: {nome}', 'Agrandir l’image : {nome}', 'Bild vergrößern: {nome}'],
     imagens: ['Images', 'Imagens', 'Imágenes', 'Images', 'Bilder'],

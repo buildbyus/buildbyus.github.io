@@ -19,7 +19,7 @@ const lingua = valor => /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(valor || '') ? Str
 
 // Os ficheiros podem ser escritos em inglês ou em português. Por dentro usam-se os nomes portugueses.
 const FICHEIROS = { projeto: ['project.json', 'projeto.json'], perfil: ['profile.json', 'perfil.json'] };
-const CAMPOS = { publish: 'publicar', name: 'nome', description: 'descricao', language: 'lingua', color: 'cor', colour: 'cor', pattern: 'padrao', font: 'letra', cover: 'capa', repository: 'repositorio', people: 'pessoas', role: 'papel', text: 'texto', about: 'sobre' };
+const CAMPOS = { publish: 'publicar', name: 'nome', description: 'descricao', language: 'lingua', color: 'cor', colour: 'cor', pattern: 'padrao', font: 'letra', cover: 'capa', repository: 'repositorio', part_of: 'parte_de', people: 'pessoas', role: 'papel', text: 'texto', about: 'sobre' };
 const VALORES = { plain: 'liso', stripes: 'riscas', dots: 'bolinhas', gingham: 'xadrez', serif: 'serifa', rounded: 'redonda', mono: 'maquina' };
 const comNomes = dados => Object.fromEntries(Object.entries(dados && typeof dados === 'object' ? dados : {}).map(([k, v]) => [Object.hasOwn(CAMPOS, k) ? CAMPOS[k] : k, v]));
 
@@ -145,7 +145,7 @@ async function lerProjeto(pasta, nomePasta, dono, json, avisar) {
     return {
         dono, slug: slug(nomePasta), nome, lingua: base, descricao: versoes(dados.descricao, LIMITES.descricao, base), tags, cor,
         padrao: escolher('padrao', 'pattern', PADROES), letra: escolher('letra', 'font', LETRAS),
-        links: lerLinks(dados.links, base, avisar), repositorio, pessoas, capa, paginas, imagens
+        links: lerLinks(dados.links, base, avisar), parteDe: typeof dados.parte_de === 'string' && slug(dados.parte_de) || null, repositorio, pessoas, capa, paginas, imagens
     };
 }
 
