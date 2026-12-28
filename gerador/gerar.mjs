@@ -261,9 +261,10 @@ ${convite}${enchimento((4 - (projetos.length + 1) % 4) % 4)}
     // ---------- mini páginas ----------
     // Primeiro os que têm mais hashtags em comum, depois os mais recentes.
     const partesDe = p => [...new Set(p.projeto.paginas.flatMap(x => x.partes).map(x => x.projeto))].filter(g => g !== p.projeto);
+    const maeDe = p => p.mae && p.mae.projeto !== p.projeto ? p.mae.projeto : null;
     const vizinhos = p => {
         const comuns = g => g.tags.filter(tag => p.tags.includes(tag)).length;
-        return recentes.filter(g => g !== p.projeto && !partesDe(p).includes(g)).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
+        return recentes.filter(g => g !== p.projeto && g !== maeDe(p) && !partesDe(p).includes(g)).sort((a, b) => comuns(b) - comuns(a)).slice(0, 4);
     };
     // Em cima, as pessoas; por baixo, as páginas da pessoa que se está a ver, se alguma tiver mais do que uma.
     const separadores = (p, irmas) => {
@@ -294,7 +295,7 @@ ${p.capa ? `<img class="capa" src="${p.prontas.get(p.capa).src}" alt="" width="$
 <div class="texto">${texto || t('p', 'sem_texto', null, 'class="apagado"')}</div>
 <aside>
 <section>${t('h2', 'quem_fez')}<ul class="equipa">${p.pessoas.map(cartao).join('')}</ul></section>
-${p.mae ? `<section>${t('h2', 'faz_parte')}<p><a href="${p.mae.url}" translate="no">${e(p.mae.nome)}</a></p></section>\n` : ''}<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}${aberturas(p)}</p></section>
+<section>${t('h2', 'numeros')}<p class="numeros">${contas(p)}${aberturas(p)}</p></section>
 ${p.tags.length ? `<section>${t('h2', 'hashtags')}<p class="etiquetas" translate="no">${p.tags.map(tag => `<a href="/projects/?tag=${encodeURIComponent(tag)}">${nomeTag(tag)}</a>`).join(' ')}</p></section>` : ''}
 <section class="acoes">${coracao(p, t('span', 'favorito'))}${p.repositorio ? t('a', 'ver_codigo', null, `href="https://github.com/${e(p.repositorio)}" rel="noopener"`) : ''}
 ${t('button', 'partilhar', null, 'type="button" class="ligacao" data-partilhar hidden')}
@@ -302,7 +303,8 @@ ${t('a', 'denunciar', null, `href="${PRINCIPAL}/issues/new?template=denunciar.ym
 </aside>
 </div>
 </article>${irmas.length > 1 ? '</div>' : ''}
-${partesDe(p).length ? `<section class="vizinhos">${t('h2', 'subferramentas')}<ul class="manta">${partesDe(p).map(g => quadrado(g)).join('')}</ul></section>
+${maeDe(p) ? `<section class="vizinhos">${t('h2', 'faz_parte')}<ul class="manta">${quadrado(maeDe(p), p.mae)}</ul></section>
+` : ''}${partesDe(p).length ? `<section class="vizinhos">${t('h2', 'subferramentas')}<ul class="manta">${partesDe(p).map(g => quadrado(g)).join('')}</ul></section>
 ` : ''}${vizinhos(p).length ? `<section class="vizinhos">${t('h2', 'mais_projetos')}<ul class="manta">${vizinhos(p).map(g => quadrado(g)).join('')}</ul></section>` : ''}`
         }));
     }

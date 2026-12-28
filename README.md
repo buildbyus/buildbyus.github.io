@@ -41,7 +41,7 @@ Se alguém se juntar a um projeto que não é seu, esconde a página com `/escon
 
 ## Subferramentas
 
-Um projeto que faz parte de outro diz isso no `projeto.json`, com o nome da pasta do principal: `"parte_de": "easy-templates"`. Aparece sozinho numa secção na página do principal, e fica com um link de volta. Só vale entre projetos da mesma pessoa.
+Um projeto que faz parte de outro diz isso no `projeto.json`, com o nome da pasta do principal: `"parte_de": "easy-templates"`. Aparece sozinho numa secção na página do principal, e na dele aparece o quadradinho do principal. Só vale entre projetos da mesma pessoa.
 
 ## Quando se atualiza
 

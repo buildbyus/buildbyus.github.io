@@ -225,7 +225,8 @@ test('as subferramentas aparecem na página do projeto a que pertencem', async (
     assert.match(seccao, /Extra/);
     assert.doesNotMatch(seccao, /Alheia|Perdida/, 'ninguém se junta ao projeto de outra pessoa');
     assert.equal(base.split('href="/p/ana/extra/"').length, 2, 'não se repete em Mais projetos');
-    assert.match(extra.split('data-t="faz_parte"')[1], /^[^]{0,40}<p><a href="\/p\/ana\/base\/"/);
+    assert.match(extra.split('data-t="faz_parte"')[1].split('</section>')[0], /class="retalho projeto[^]*href="\/p\/ana\/base\/"/);
+    assert.equal(extra.split('href="/p/ana/base/"').length, 2, 'nem o principal se repete');
     assert.doesNotMatch(extra + alheia, /data-t="subferramentas"/);
     assert.deepEqual(avisos.map(a => a.onde).sort(), ['alheia', 'perdida']);
 });
