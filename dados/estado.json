@@ -1,5 +1,5 @@
 {
-  "completo": "2026-12-28T11:15:46.427Z",
+  "completo": "2026-12-28T11:39:04.891Z",
   "repos": {
     "goncalo-floro": "2026-12-28T11:15:19Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -9,9 +9,9 @@
   "projetos": {
     "goncalo-floro/easy-templates": {
       "desde": "2026-12-24",
-      "visitas": 16,
+      "visitas": 17,
       "aberturas": 0,
-      "downloads": 8,
+      "downloads": 9,
       "nome": "Easy Templates",
       "chave": "goncalo-floro.github.io/easy_templates"
     },
