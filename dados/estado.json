@@ -1,7 +1,7 @@
 {
-  "completo": "2026-12-29T20:51:53.974Z",
+  "completo": "2026-12-29T21:09:38.181Z",
   "repos": {
-    "goncalo-floro": "2026-12-29T20:51:26Z",
+    "goncalo-floro": "2026-12-29T21:09:21Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
     "Apmds": "2026-12-25T15:08:17Z",
@@ -26,7 +26,7 @@
     },
     "goncalo-floro/platformer": {
       "desde": "2026-12-26T18:46:45.526Z",
-      "visitas": 8,
+      "visitas": 9,
       "aberturas": 1,
       "downloads": null,
       "nome": "Platformer",
