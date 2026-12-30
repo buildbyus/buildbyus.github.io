@@ -1,7 +1,7 @@
 {
-  "completo": "2026-12-30T15:33:11.300Z",
+  "completo": "2026-12-30T16:44:10.960Z",
   "repos": {
-    "goncalo-floro": "2026-12-30T15:32:49Z",
+    "goncalo-floro": "2026-12-30T16:43:53Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
     "Apmds": "2026-12-25T15:08:17Z",
@@ -18,7 +18,7 @@
     },
     "goncalo-floro/montra": {
       "desde": "2026-12-30T14:18:02.538Z",
-      "visitas": 1,
+      "visitas": 3,
       "aberturas": 0,
       "downloads": null,
       "nome": "Montra",
@@ -34,7 +34,7 @@
     },
     "goncalo-floro/rabisco": {
       "desde": "2026-12-28T20:15:49.902Z",
-      "visitas": 3,
+      "visitas": 4,
       "aberturas": 1,
       "downloads": null,
       "nome": "Rabisco",
@@ -70,7 +70,7 @@
     },
     "goncalo-floro/top-down": {
       "desde": "2026-12-30T04:50:53.727Z",
-      "visitas": 2,
+      "visitas": 3,
       "aberturas": 0,
       "downloads": null,
       "nome": "Top-Down",
