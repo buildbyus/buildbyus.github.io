@@ -1,5 +1,5 @@
 {
-  "completo": "2026-12-30T04:50:53.727Z",
+  "completo": "2026-12-30T12:47:19.445Z",
   "repos": {
     "goncalo-floro": "2026-12-30T04:50:33Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
@@ -10,7 +10,7 @@
   "projetos": {
     "goncalo-floro/easy-templates": {
       "desde": "2026-12-24",
-      "visitas": 18,
+      "visitas": 19,
       "aberturas": 0,
       "downloads": 10,
       "nome": "Easy Templates",
@@ -18,8 +18,8 @@
     },
     "goncalo-floro/platformer": {
       "desde": "2026-12-26T18:46:45.526Z",
-      "visitas": 9,
-      "aberturas": 1,
+      "visitas": 10,
+      "aberturas": 2,
       "downloads": null,
       "nome": "Platformer",
       "chave": "goncalo-floro.github.io/easytp-platformer"
@@ -62,7 +62,7 @@
     },
     "goncalo-floro/top-down": {
       "desde": "2026-12-30T04:50:53.727Z",
-      "visitas": 0,
+      "visitas": 2,
       "aberturas": 0,
       "downloads": null,
       "nome": "Top-Down",
@@ -78,7 +78,7 @@
     },
     "apmds/operation-spin": {
       "desde": "2026-12-25T14:45:49.942Z",
-      "visitas": 10,
+      "visitas": 11,
       "aberturas": 2,
       "downloads": 9,
       "nome": "Operation Spin",
