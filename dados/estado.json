@@ -1,7 +1,7 @@
 {
   "completo": "2026-12-31T13:02:55.314Z",
   "repos": {
-    "goncalo-floro": "2026-12-30T16:52:05Z",
+    "goncalo-floro": "2027-01-01T11:56:37Z",
     "ivan-horoshko": "2026-12-25T01:41:29Z",
     "bernardoam05": "2026-12-25T02:18:39Z",
     "Apmds": "2026-12-25T15:08:17Z",
@@ -23,6 +23,14 @@
       "downloads": null,
       "nome": "Montra",
       "chave": "goncalo-floro.github.io/easytp-showcase"
+    },
+    "goncalo-floro/novela": {
+      "desde": "2027-01-01T12:01:09.314Z",
+      "visitas": 0,
+      "aberturas": 0,
+      "downloads": null,
+      "nome": "Novela",
+      "chave": "goncalo-floro.github.io/easytp-novel"
     },
     "goncalo-floro/platformer": {
       "desde": "2026-12-26T18:46:45.526Z",
